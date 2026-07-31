@@ -1,0 +1,303 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { CheckCircle2, Package, MessageCircle, Clock, XCircle, Upload, RefreshCw, ShieldAlert } from "lucide-react";
+import QRCode from "qrcode";
+import { useCMSStore } from "../../store/cmsStore";
+import { useAuthStore } from "../../store/authStore";
+import { useToastStore } from "../../store/toastStore";
+import { formatINR, formatDate, formatDateTime } from "../../lib/format";
+import { supabase } from "../../lib/supabase";
+import { useSEO } from "../../lib/useSEO";
+
+interface OrderConfirmation {
+  id: string;
+  orderNumber: string;
+  status: string;
+  paymentMethod: string;
+  paymentStatus: string;
+  paymentDueAt: string | null;
+  total: number;
+  shippingName: string;
+  shippingLine1: string;
+  shippingCity: string;
+  shippingState: string;
+  shippingPincode: string;
+  createdAt: string;
+  attemptCount: number;
+  latestProof: { id: string; status: string; adminNote: string | null; createdAt: string } | null;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapConfirmation(row: any): OrderConfirmation {
+  return {
+    id: row.id,
+    orderNumber: row.order_number,
+    status: row.status,
+    paymentMethod: row.payment_method,
+    paymentStatus: row.payment_status,
+    paymentDueAt: row.payment_due_at,
+    total: row.total,
+    shippingName: row.shipping_name,
+    shippingLine1: row.shipping_line1,
+    shippingCity: row.shipping_city,
+    shippingState: row.shipping_state,
+    shippingPincode: row.shipping_pincode,
+    createdAt: row.created_at,
+    attemptCount: row.attempt_count,
+    latestProof: row.latest_proof
+      ? { id: row.latest_proof.id, status: row.latest_proof.status, adminNote: row.latest_proof.admin_note, createdAt: row.latest_proof.created_at }
+      : null,
+  };
+}
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      resolve(result.split(",")[1] || "");
+    };
+    reader.onerror = () => reject(new Error("Could not read file"));
+    reader.readAsDataURL(file);
+  });
+}
+
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_BYTES = 5 * 1024 * 1024;
+
+/** QR + upload panel for an order still waiting on QR payment verification. */
+function QRPaymentPanel({ confirmation, onSubmitted }: { confirmation: OrderConfirmation; onSubmitted: () => void }) {
+  const settings = useCMSStore((s) => s.settings);
+  const user = useAuthStore((s) => s.user);
+  const showToast = useToastStore((s) => s.show);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [amountClaimed, setAmountClaimed] = useState(String(confirmation.total));
+  const [guestContact, setGuestContact] = useState("");
+  const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    if (!settings.upiId) { setQrDataUrl(null); return; }
+    const upiUrl = `upi://pay?pa=${encodeURIComponent(settings.upiId)}&pn=${encodeURIComponent(settings.brandName)}&am=${confirmation.total.toFixed(2)}&cu=INR&tn=${encodeURIComponent(confirmation.orderNumber)}`;
+    QRCode.toDataURL(upiUrl, { width: 240, margin: 1 }).then(setQrDataUrl).catch(() => setQrDataUrl(null));
+  }, [settings.upiId, settings.brandName, confirmation.total, confirmation.orderNumber]);
+
+  const attemptsLeft = settings.qrMaxPaymentAttempts - confirmation.attemptCount;
+  const maxedOut = attemptsLeft <= 0;
+  const awaitingReview = confirmation.latestProof?.status === "pending";
+
+  async function handleUpload(e: React.FormEvent) {
+    e.preventDefault();
+    if (!file) return;
+    if (!ALLOWED_TYPES.includes(file.type)) return showToast("Only JPEG, PNG, or WebP screenshots are accepted", "error");
+    if (file.size > MAX_BYTES) return showToast("File is too large (max 5MB)", "error");
+    if (!user && !guestContact.trim()) return showToast("Enter the email or phone you used at checkout", "error");
+
+    setUploading(true);
+    try {
+      const base64 = await fileToBase64(file);
+      const { data, error } = await supabase.functions.invoke("submit-payment-proof", {
+        body: {
+          order_id: confirmation.id,
+          file_base64: base64,
+          mime_type: file.type,
+          amount_claimed: amountClaimed ? Number(amountClaimed) : undefined,
+          guest_email: !user ? guestContact.trim() : undefined,
+          guest_phone: !user ? guestContact.trim() : undefined,
+        },
+      });
+      if (error || data?.error) throw new Error(data?.error || error?.message || "Upload failed");
+      showToast("Payment screenshot submitted — we'll verify it shortly.", "success");
+      setFile(null);
+      onSubmitted();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Upload failed", "error");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  if (confirmation.paymentStatus === "paid") {
+    return (
+      <div className="card p-5 mt-6 text-left border-green-200 bg-green-50/40">
+        <div className="flex items-center gap-2 text-green-700 font-medium"><CheckCircle2 size={18} /> Payment verified</div>
+        <p className="text-sm text-neutral-600 mt-1">Your payment has been confirmed and the order is now being processed.</p>
+      </div>
+    );
+  }
+
+  if (confirmation.status === "cancelled") {
+    return (
+      <div className="card p-5 mt-6 text-left border-neutral-200">
+        <div className="flex items-center gap-2 text-neutral-700 font-medium"><XCircle size={18} /> This order was cancelled</div>
+        {confirmation.latestProof?.adminNote || confirmation.paymentMethod === "qr" ? (
+          <p className="text-sm text-neutral-500 mt-1">
+            If payment wasn't completed in time, the order is automatically cancelled and the items are released back into stock.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <div className="card p-5 mt-6 text-left">
+      <h3 className="font-semibold mb-1">Complete Your Payment</h3>
+      {confirmation.paymentDueAt && (
+        <p className="flex items-center gap-1.5 text-xs text-amber-600 mb-4">
+          <Clock size={13} /> Pay by {formatDateTime(confirmation.paymentDueAt)} — after that, this order will be automatically cancelled and its items released back into stock.
+        </p>
+      )}
+
+      <div className="flex flex-col sm:flex-row gap-5">
+        <div className="shrink-0 text-center">
+          {qrDataUrl ? (
+            <img src={qrDataUrl} alt="UPI payment QR code" className="w-48 h-48 rounded-lg border border-neutral-200" />
+          ) : (
+            <div className="w-48 h-48 rounded-lg border border-neutral-200 flex items-center justify-center text-xs text-neutral-400 text-center p-4">
+              QR unavailable — pay to {settings.upiId || "the store's UPI ID"} directly
+            </div>
+          )}
+          <p className="text-sm font-semibold mt-2">{formatINR(confirmation.total)}</p>
+          <p className="text-xs text-neutral-500">Scan with any UPI app</p>
+        </div>
+
+        <div className="flex-1">
+          {awaitingReview ? (
+            <div className="bg-blue-50 border border-blue-100 rounded-lg p-4 text-sm text-blue-800">
+              <p className="font-medium">Your screenshot is being reviewed</p>
+              <p className="mt-1 text-blue-700/80">Submitted {formatDate(confirmation.latestProof!.createdAt)}. We'll update this page once it's verified — no need to upload another one yet.</p>
+            </div>
+          ) : maxedOut ? (
+            <div className="bg-rose-50 border border-rose-100 rounded-lg p-4 text-sm text-rose-800 flex gap-2">
+              <ShieldAlert size={16} className="shrink-0 mt-0.5" />
+              <p>You've reached the maximum number of payment attempts for this order. Please contact support to complete your payment.</p>
+            </div>
+          ) : (
+            <form onSubmit={handleUpload} className="space-y-3">
+              {confirmation.latestProof?.status === "rejected" && (
+                <div className="bg-rose-50 border border-rose-100 rounded-lg p-3 text-sm text-rose-700">
+                  Your last screenshot wasn't accepted{confirmation.latestProof.adminNote ? `: ${confirmation.latestProof.adminNote}` : "."} Please try again.
+                </div>
+              )}
+              {!user && (
+                <div>
+                  <label className="field-label">Email or phone used at checkout</label>
+                  <input value={guestContact} onChange={(e) => setGuestContact(e.target.value)} className="input" required />
+                </div>
+              )}
+              <div>
+                <label className="field-label">Amount Paid (₹)</label>
+                <input type="number" step="0.01" value={amountClaimed} onChange={(e) => setAmountClaimed(e.target.value)} className="input" />
+              </div>
+              <div>
+                <label className="field-label">Payment Screenshot</label>
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] || null)} className="input" required />
+              </div>
+              <button disabled={uploading || !file} className="btn btn-primary btn-sm w-full">
+                <Upload size={14} /> {uploading ? "Uploading..." : "Submit Payment Proof"}
+              </button>
+              <p className="text-xs text-neutral-400 text-center">{Math.max(attemptsLeft, 0)} attempt{attemptsLeft === 1 ? "" : "s"} remaining</p>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function OrderSuccess() {
+  useSEO({ title: "Order Confirmed", index: false });
+
+  const { orderId } = useParams();
+  const settings = useCMSStore((s) => s.settings);
+  const [confirmation, setConfirmation] = useState<OrderConfirmation | null | undefined>(undefined);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const loadConfirmation = useCallback(async () => {
+    if (!orderId) return;
+    const { data } = await supabase.rpc("get_order_confirmation", { p_order_id: orderId });
+    setConfirmation(data ? mapConfirmation(data) : null);
+  }, [orderId]);
+
+  useEffect(() => {
+    loadConfirmation();
+  }, [loadConfirmation]);
+
+  useEffect(() => {
+    if (!orderId) return;
+    const channel = supabase
+      .channel(`order-success-realtime-${orderId}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `id=eq.${orderId}` }, () => loadConfirmation())
+      .on("postgres_changes", { event: "*", schema: "public", table: "payment_proofs", filter: `order_id=eq.${orderId}` }, () => loadConfirmation())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [orderId, loadConfirmation]);
+
+  async function refresh() {
+    setRefreshing(true);
+    await loadConfirmation();
+    setRefreshing(false);
+  }
+
+  if (confirmation === undefined) {
+    return <div className="max-w-lg mx-auto px-4 py-24 text-center text-neutral-400">Loading your order...</div>;
+  }
+
+  if (!confirmation) {
+    return (
+      <div className="max-w-lg mx-auto px-4 py-24 text-center">
+        <p className="text-neutral-500">Order not found.</p>
+        <Link to="/" className="btn btn-primary mt-4 inline-flex">Go Home</Link>
+      </div>
+    );
+  }
+
+  const isQrPending = confirmation.paymentMethod === "qr" && confirmation.paymentStatus !== "paid" && confirmation.status !== "cancelled";
+
+  return (
+    <div className="max-w-2xl mx-auto px-4 py-16 text-center">
+      <CheckCircle2 size={56} className={isQrPending ? "mx-auto text-amber-500" : "mx-auto text-green-500"} />
+      <h1 className="text-display text-3xl sm:text-4xl mt-4">{isQrPending ? "Order Placed!" : "Order Confirmed!"}</h1>
+      <p className="text-neutral-500 mt-2">
+        Thank you {confirmation.shippingName.split(" ")[0]}! Your order <span className="font-semibold text-neutral-800">{confirmation.orderNumber}</span> has been placed.
+      </p>
+
+      <div className="card p-5 text-left mt-8">
+        <div className="flex justify-between text-sm mb-3">
+          <span className="text-neutral-500">Order Date</span>
+          <span>{formatDate(confirmation.createdAt)}</span>
+        </div>
+        <div className="flex justify-between text-sm mb-3">
+          <span className="text-neutral-500">Payment Method</span>
+          <span className="capitalize">{confirmation.paymentMethod === "cod" ? "Cash on Delivery" : confirmation.paymentMethod === "qr" ? "QR Code / UPI" : confirmation.paymentMethod}</span>
+        </div>
+        <div className="flex justify-between text-sm mb-3">
+          <span className="text-neutral-500">Delivery Address</span>
+          <span className="text-right max-w-[60%]">{confirmation.shippingLine1}, {confirmation.shippingCity}, {confirmation.shippingState} {confirmation.shippingPincode}</span>
+        </div>
+        <div className="border-t border-neutral-200 pt-3 flex justify-between font-semibold">
+          <span>{isQrPending ? "Amount Due" : "Total Paid"}</span><span>{formatINR(confirmation.total)}</span>
+        </div>
+      </div>
+
+      {confirmation.paymentMethod === "qr" && (
+        <>
+          <QRPaymentPanel confirmation={confirmation} onSubmitted={loadConfirmation} />
+          <button onClick={refresh} disabled={refreshing} className="btn btn-outline btn-sm mt-3">
+            <RefreshCw size={13} className={refreshing ? "animate-spin" : ""} /> Refresh Status
+          </button>
+        </>
+      )}
+
+      <div className="flex flex-col sm:flex-row gap-3 mt-8 justify-center">
+        <Link to={`/account/orders/${confirmation.id}`} className="btn btn-dark">
+          <Package size={16} /> Track Order & Download Invoice
+        </Link>
+        <a href={`https://wa.me/${settings.whatsappNumber.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="btn btn-outline">
+          <MessageCircle size={16} /> Message Us on WhatsApp
+        </a>
+        <Link to="/products" className="btn btn-primary">Continue Shopping</Link>
+      </div>
+    </div>
+  );
+}
