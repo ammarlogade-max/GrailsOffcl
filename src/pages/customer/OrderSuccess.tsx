@@ -50,20 +50,28 @@ function mapConfirmation(row: any): OrderConfirmation {
   };
 }
 
-function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result as string;
-      resolve(result.split(",")[1] || "");
-    };
-    reader.onerror = () => reject(new Error("Could not read file"));
-    reader.readAsDataURL(file);
-  });
-}
-
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 const MAX_BYTES = 5 * 1024 * 1024;
+
+async function getFunctionErrorMessage(error: unknown, fallback = "Upload failed") {
+  if (!error || typeof error !== "object") return fallback;
+  const maybeContext = "context" in error ? (error as { context?: unknown }).context : undefined;
+  if (maybeContext instanceof Response) {
+    try {
+      const payload = await maybeContext.clone().json();
+      if (payload?.error) return String(payload.error);
+      if (payload?.message) return String(payload.message);
+    } catch {
+      try {
+        const text = await maybeContext.clone().text();
+        if (text) return text;
+      } catch {
+        // Fall through to the SDK error message.
+      }
+    }
+  }
+  return error instanceof Error ? error.message : fallback;
+}
 
 /** QR + upload panel for an order still waiting on QR payment verification. */
 function QRPaymentPanel({ confirmation, onSubmitted }: { confirmation: OrderConfirmation; onSubmitted: () => void }) {
@@ -95,18 +103,21 @@ function QRPaymentPanel({ confirmation, onSubmitted }: { confirmation: OrderConf
 
     setUploading(true);
     try {
-      const base64 = await fileToBase64(file);
+      const contact = guestContact.trim();
+      const body = new FormData();
+      body.append("order_id", confirmation.id);
+      body.append("file", file, file.name || "payment-proof.jpg");
+      if (amountClaimed) body.append("amount_claimed", String(Number(amountClaimed)));
+      if (!user && contact) {
+        if (contact.includes("@")) body.append("guest_email", contact);
+        else body.append("guest_phone", contact.replace(/\D/g, ""));
+      }
+
       const { data, error } = await supabase.functions.invoke("submit-payment-proof", {
-        body: {
-          order_id: confirmation.id,
-          file_base64: base64,
-          mime_type: file.type,
-          amount_claimed: amountClaimed ? Number(amountClaimed) : undefined,
-          guest_email: !user ? guestContact.trim() : undefined,
-          guest_phone: !user ? guestContact.trim() : undefined,
-        },
+        body,
       });
-      if (error || data?.error) throw new Error(data?.error || error?.message || "Upload failed");
+      if (error) throw new Error(await getFunctionErrorMessage(error));
+      if (data?.error) throw new Error(data.error);
       showToast("Payment screenshot submitted — we'll verify it shortly.", "success");
       setFile(null);
       onSubmitted();

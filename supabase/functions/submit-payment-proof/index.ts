@@ -16,7 +16,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { getClientIp, isBlocked } from "../_shared/ipGuard.ts";
 
-const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const ALLOWED_MIME_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5MB
 
 function jsonResponse(body: unknown, status = 200) {
@@ -24,6 +24,62 @@ function jsonResponse(body: unknown, status = 200) {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
+}
+
+function normalizeMimeType(mimeType: string) {
+  return mimeType === "image/jpg" ? "image/jpeg" : mimeType;
+}
+
+function mimeTypeFromName(fileName: string) {
+  const ext = fileName.toLowerCase().split(".").pop();
+  if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
+  if (ext === "png") return "image/png";
+  if (ext === "webp") return "image/webp";
+  return "application/octet-stream";
+}
+
+function normalizePhone(phone: string | null | undefined) {
+  return (phone || "").replace(/\D/g, "");
+}
+
+async function readRequestPayload(req: Request) {
+  const contentType = req.headers.get("content-type") || "";
+  if (contentType.includes("multipart/form-data")) {
+    const form = await req.formData();
+    const file = form.get("file");
+    if (!(file instanceof File)) {
+      return { error: "Payment screenshot is required" };
+    }
+    return {
+      order_id: String(form.get("order_id") || ""),
+      fileBytes: new Uint8Array(await file.arrayBuffer()),
+      file_name: file.name,
+      mime_type: normalizeMimeType(file.type || mimeTypeFromName(file.name)),
+      amount_claimed: form.get("amount_claimed") ? Number(form.get("amount_claimed")) : undefined,
+      guest_email: form.get("guest_email") ? String(form.get("guest_email")) : undefined,
+      guest_phone: form.get("guest_phone") ? String(form.get("guest_phone")) : undefined,
+    };
+  }
+
+  const {
+    order_id,
+    file_base64,
+    file_name,
+    mime_type,
+    amount_claimed,
+    guest_email,
+    guest_phone,
+  } = await req.json();
+
+  return {
+    order_id,
+    fileBytes: file_base64 ? Uint8Array.from(atob(file_base64), (c) => c.charCodeAt(0)) : undefined,
+    file_name,
+    mime_type: normalizeMimeType(mime_type || ""),
+    amount_claimed,
+    guest_email,
+    guest_phone,
+  };
 }
 
 Deno.serve(async (req) => {
@@ -37,22 +93,25 @@ Deno.serve(async (req) => {
   try {
     const {
       order_id,
-      file_base64,
+      fileBytes,
       file_name,
       mime_type,
       amount_claimed,
       guest_email,
       guest_phone,
-    } = await req.json();
+      error: payloadError,
+    } = await readRequestPayload(req);
 
-    if (!order_id || !file_base64 || !mime_type) {
+    if (payloadError) {
+      return jsonResponse({ error: payloadError }, 400);
+    }
+    if (!order_id || !fileBytes || !mime_type) {
       return jsonResponse({ error: "Missing required fields" }, 400);
     }
     if (!ALLOWED_MIME_TYPES.includes(mime_type)) {
       return jsonResponse({ error: "Only JPEG, PNG, or WebP screenshots are accepted" }, 400);
     }
 
-    const fileBytes = Uint8Array.from(atob(file_base64), (c) => c.charCodeAt(0));
     if (fileBytes.byteLength > MAX_FILE_BYTES) {
       return jsonResponse({ error: "File is too large (max 5MB)" }, 400);
     }
@@ -105,7 +164,7 @@ Deno.serve(async (req) => {
     } else {
       isOwner = Boolean(
         (guest_email && order.guest_email && guest_email.toLowerCase() === order.guest_email.toLowerCase()) ||
-        (guest_phone && order.guest_phone && guest_phone === order.guest_phone)
+        (guest_phone && order.guest_phone && normalizePhone(guest_phone) === normalizePhone(order.guest_phone))
       );
     }
     if (!isOwner) {
@@ -143,7 +202,17 @@ Deno.serve(async (req) => {
     }
 
     const ext = (mime_type.split("/")[1] || "bin").replace("jpeg", "jpg");
-    const path = `${order_id}/${Date.now()}.${ext}`;
+    const safeName = file_name ? file_name.replace(/[^a-z0-9._-]/gi, "-").slice(-80) : `proof.${ext}`;
+    const path = `${order_id}/${Date.now()}-${safeName}`;
+
+    const { error: bucketError } = await supabase.storage.getBucket("payment-proofs");
+    if (bucketError && /not found/i.test(bucketError.message)) {
+      const { error: createBucketError } = await supabase.storage.createBucket("payment-proofs", { public: false });
+      if (createBucketError) throw createBucketError;
+    } else if (bucketError) {
+      throw bucketError;
+    }
+
     const { error: uploadError } = await supabase.storage
       .from("payment-proofs")
       .upload(path, fileBytes, { contentType: mime_type, upsert: false });
@@ -175,6 +244,7 @@ Deno.serve(async (req) => {
 
     return jsonResponse({ proof });
   } catch (err) {
+    console.error("submit-payment-proof failed", err);
     return jsonResponse({ error: err instanceof Error ? err.message : "Unknown error" }, 500);
   }
 });

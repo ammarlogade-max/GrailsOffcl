@@ -29,11 +29,11 @@ export default function HeroSection({ hero }: HeroSectionProps) {
   const showVideo = hero.bgType === "video" && !!hero.videoUrl && !videoFailed;
 
   return (
-    <section className="relative overflow-hidden cut-edge-bottom" style={{ background: "var(--color-secondary)" }}>
-      <div className="absolute inset-0 opacity-90 overflow-hidden">
+    <section className="relative min-h-[510px] overflow-hidden cut-edge-bottom sm:min-h-[620px]" style={{ background: "var(--color-secondary)" }}>
+      <div className="absolute inset-0 opacity-95 overflow-hidden">
         {showVideo ? (
           <video
-            className="w-full h-full object-cover scale-110"
+            className="w-full h-full object-cover"
             src={hero.videoUrl}
             poster={hero.posterImage || hero.photo}
             autoPlay
@@ -44,22 +44,27 @@ export default function HeroSection({ hero }: HeroSectionProps) {
             onError={() => setVideoFailed(true)}
           />
         ) : (
-          <ProductImage src={hero.photo} alt={hero.heading} eager className="object-cover scale-110" />
+          <ProductImage src={hero.photo} alt={hero.heading} eager className="object-cover" />
         )}
       </div>
-      <div className="absolute inset-0" style={{ background: `rgba(10,10,10,${hero.overlayOpacity})` }} />
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-28">
-        <div className={`flex flex-col gap-4 sm:gap-5 max-w-xl ${alignClass} rounded-xl bg-black/35 p-5 ring-1 ring-white/10 sm:rounded-none sm:bg-transparent sm:p-0 sm:ring-0`}>
+      <div
+        className="absolute inset-0"
+        style={{
+          background: `linear-gradient(90deg, rgba(10,10,10,${Math.max(hero.overlayOpacity, 0.46)}) 0%, rgba(10,10,10,${Math.max(hero.overlayOpacity - 0.08, 0.34)}) 48%, rgba(10,10,10,0.22) 100%)`,
+        }}
+      />
+      <div className="relative max-w-7xl mx-auto px-6 py-20 sm:px-8 sm:py-28">
+        <div className={`flex flex-col gap-4 sm:gap-5 max-w-2xl ${alignClass}`}>
           <span className="hang-tag bg-[var(--color-primary)] text-white w-fit">{hero.offerBadgeText}</span>
-          <h1 className="text-display text-white text-4xl sm:text-6xl lg:text-7xl">{hero.heading}</h1>
-          <p className="text-neutral-200 text-base sm:text-lg max-w-md">{hero.subheading}</p>
-          <div className="flex flex-col sm:flex-row gap-3 mt-1 sm:mt-2 w-full sm:w-auto">
-            <Link to={hero.ctaPrimaryLink} className="btn btn-primary btn-lg w-full sm:w-auto">
+          <h1 className="text-display text-white text-[2.5rem] sm:text-6xl lg:text-7xl">{hero.heading}</h1>
+          <p className="text-neutral-100 text-lg leading-relaxed sm:text-xl max-w-xl">{hero.subheading}</p>
+          <div className="flex w-full flex-col items-start gap-4 mt-2 sm:mt-3">
+            <Link to={hero.ctaPrimaryLink} className="btn btn-primary btn-lg min-w-[180px] px-7 sm:min-w-[205px]">
               {hero.ctaPrimaryText} <ArrowRight size={16} />
             </Link>
             <Link
               to={hero.ctaSecondaryLink}
-              className="btn btn-lg w-full sm:w-auto text-white border border-white/60 bg-white/10 hover:bg-white/15 hover:border-white"
+              className="btn btn-lg w-[268px] max-w-full border border-white/20 bg-white/16 text-white shadow-[0_12px_28px_-18px_rgba(255,255,255,0.7)] backdrop-blur-[2px] hover:bg-white/22 hover:border-white/30"
             >
               {hero.ctaSecondaryText}
             </Link>
