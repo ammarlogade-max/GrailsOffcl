@@ -356,7 +356,7 @@ export default function HomepageCMS() {
 
       {tab === "Homepage Sections" && (
         <div className="space-y-3">
-          {[...sections].sort((a, b) => a.sortOrder - b.sortOrder).map((sec) => (
+          {[...sections].filter((sec) => (sec.sectionType as string) !== "instagram").sort((a, b) => a.sortOrder - b.sortOrder).map((sec) => (
             <div key={sec.id} className="card p-4 flex items-center gap-4">
               <GripVertical size={16} className="text-neutral-300" />
               <div className="flex-1">

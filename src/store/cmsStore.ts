@@ -22,7 +22,6 @@ export interface StoreSettings {
   supportEmail: string;
   supportPhone: string;
   businessAddress: string;
-  instagramUrl: string;
   facebookUrl: string;
   youtubeUrl: string;
   twitterUrl: string;
@@ -90,7 +89,7 @@ export interface HomepageBanner {
 
 export type SectionType =
   | "new_arrivals" | "best_sellers" | "trending" | "featured" | "collection" | "categories_grid" | "brand_story" | "reviews"
-  | "video" | "instagram" | "custom_banner";
+  | "video" | "custom_banner";
 
 export interface HomepageSection {
   id: string;
@@ -171,7 +170,6 @@ const defaultSettings: StoreSettings = {
   supportEmail: "support@grailsofficial.in",
   supportPhone: "+91 98765 43210",
   businessAddress: "Shop 12, Neral Main Road, Raigad, Maharashtra 410101",
-  instagramUrl: "https://instagram.com/grailsoffcl",
   facebookUrl: "https://facebook.com/grailsoffcl",
   youtubeUrl: "https://youtube.com/@grailsoffcl",
   twitterUrl: "",
@@ -238,7 +236,6 @@ const defaultSections: HomepageSection[] = [
   { id: "sec-5", sectionType: "trending", title: "🔥 Trending Now", subtitle: "What everyone's buying", active: true, sortOrder: 5, productLimit: 8 },
   { id: "sec-6", sectionType: "collection", title: "Jordan Exclusives", subtitle: "Iconic silhouettes for the culture", collectionId: "col-jordan", active: true, sortOrder: 6, productLimit: 8 },
   { id: "sec-7", sectionType: "reviews", title: "What Our Customers Say", subtitle: "10,000+ happy sneakerheads", active: true, sortOrder: 7, productLimit: 6 },
-  { id: "sec-8", sectionType: "instagram", title: "Shop Our Instagram", subtitle: "Tag us @grailsoffcl for a chance to be featured", active: true, sortOrder: 8, productLimit: 6 },
 ];
 
 const defaultAnnouncement: AnnouncementBar = {
@@ -281,7 +278,7 @@ function mapSettings(row: any): StoreSettings {
     fontHeading: row.font_heading || "Inter", fontBody: row.font_body || "Inter",
     whatsappNumber: row.whatsapp_number || "",
     supportEmail: row.support_email || "", supportPhone: row.support_phone || "", businessAddress: row.business_address || "",
-    instagramUrl: row.instagram_url || "", facebookUrl: row.facebook_url || "", youtubeUrl: row.youtube_url || "",
+    facebookUrl: row.facebook_url || "", youtubeUrl: row.youtube_url || "",
     twitterUrl: row.twitter_url || "", tiktokUrl: row.tiktok_url || "",
     currencySymbol: row.currency_symbol, currencyCode: row.currency_code || "INR", upiId: row.upi_id || "",
     freeShippingThreshold: Number(row.free_shipping_threshold),
@@ -380,7 +377,7 @@ export const useCMSStore = create<CMSState>()(
         hero: heroRow ? mapHero(heroRow) : defaultHero,
         announcement: annRow ? mapAnnouncement(annRow) : defaultAnnouncement,
         banners: bannerRows ? bannerRows.map(mapBanner) : [],
-        sections: sectionRows ? sectionRows.map(mapSection) : [],
+        sections: sectionRows ? sectionRows.filter((row) => row.section_type !== "instagram").map(mapSection) : [],
         footerGroups: groupRows
           ? groupRows.map((g) => ({
               groupName: g.group_name,
@@ -433,6 +430,10 @@ export const useCMSStore = create<CMSState>()(
           const id = (payload.new as { id: string }).id;
           const { data } = await supabase.from("homepage_sections").select("*").eq("id", id).single();
           if (!data) return;
+          if (data.section_type === "instagram") {
+            set((s) => ({ sections: s.sections.filter((sec) => sec.id !== id) }));
+            return;
+          }
           const mapped = mapSection(data);
           set((s) => ({
             sections: (s.sections.some((sec) => sec.id === mapped.id) ? s.sections.map((sec) => (sec.id === mapped.id ? mapped : sec)) : [...s.sections, mapped])
@@ -466,7 +467,7 @@ export const useCMSStore = create<CMSState>()(
           font_heading: s.fontHeading, font_body: s.fontBody,
           whatsapp_number: s.whatsappNumber,
           support_email: s.supportEmail, support_phone: s.supportPhone, business_address: s.businessAddress,
-          instagram_url: s.instagramUrl, facebook_url: s.facebookUrl, youtube_url: s.youtubeUrl,
+          facebook_url: s.facebookUrl, youtube_url: s.youtubeUrl,
           twitter_url: s.twitterUrl, tiktok_url: s.tiktokUrl,
           currency_symbol: s.currencySymbol, currency_code: s.currencyCode, upi_id: s.upiId,
           free_shipping_threshold: s.freeShippingThreshold,

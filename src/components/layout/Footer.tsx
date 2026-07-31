@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { AtSign, Share2, PlaySquare, MessageCircle } from "lucide-react";
+import { Share2, PlaySquare, MessageCircle } from "lucide-react";
 import { useCMSStore } from "../../store/cmsStore";
 
 export default function Footer() {
@@ -13,9 +13,6 @@ export default function Footer() {
           <span className="font-display text-2xl text-white">{settings.brandName}</span>
           <p className="text-sm mt-3 max-w-xs text-neutral-400 leading-relaxed">{settings.footerAboutText}</p>
           <div className="flex items-center gap-3 mt-4">
-            <a href={settings.instagramUrl} target="_blank" rel="noreferrer" className="p-2 bg-white/10 rounded-full hover:bg-white/20">
-              <AtSign size={16} />
-            </a>
             <a href={settings.facebookUrl} target="_blank" rel="noreferrer" className="p-2 bg-white/10 rounded-full hover:bg-white/20">
               <Share2 size={16} />
             </a>

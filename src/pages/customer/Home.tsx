@@ -9,7 +9,6 @@ import CollectionSlider from "../../components/customer/CollectionSlider";
 import SectionHeader from "../../components/customer/SectionHeader";
 import HeroSection from "../../components/customer/HeroSection";
 import OfferBannerStrip from "../../components/customer/OfferBannerStrip";
-import InstagramSection from "../../components/customer/InstagramSection";
 import NewsletterSignup from "../../components/customer/NewsletterSignup";
 import Rating from "../../components/ui/Rating";
 import type { HomepageSection } from "../../store/cmsStore";
@@ -49,7 +48,7 @@ export default function Home() {
       "@type": "Organization",
       name: settings.brandName,
       url: SITE_URL,
-      sameAs: [settings.instagramUrl, settings.facebookUrl, settings.youtubeUrl].filter(Boolean),
+      sameAs: [settings.facebookUrl, settings.youtubeUrl].filter(Boolean),
     },
   });
 
@@ -100,17 +99,6 @@ export default function Home() {
       {/* DYNAMIC SECTIONS FROM CMS */}
       {sections.filter((s) => s.active).sort((a, b) => a.sortOrder - b.sortOrder).map((section) => {
         if (section.sectionType === "categories_grid" || section.sectionType === "reviews") return null;
-        if (section.sectionType === "instagram") {
-          return (
-            <InstagramSection
-              key={section.id}
-              title={section.title}
-              subtitle={section.subtitle}
-              instagramUrl={settings.instagramUrl}
-              products={[...getVisibleProducts(products)].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))}
-            />
-          );
-        }
         // 'video' and 'custom_banner' section types exist in the schema
         // (per the SRS's section_type enum) but don't have dedicated
         // renderers yet — skip rather than crash on an unbuilt type.

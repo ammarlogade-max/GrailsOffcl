@@ -17,7 +17,6 @@ create table public.store_settings (
   support_email text default '',
   support_phone text default '',
   business_address text default '',
-  instagram_url text default '',
   facebook_url text default '',
   youtube_url text default '',
   currency_symbol text not null default '₹',

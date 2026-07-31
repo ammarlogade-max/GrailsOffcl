@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import ProductImage from "./ProductImage";
 import type { Collection } from "../../data/types";
 
@@ -38,6 +38,12 @@ export default function CollectionSlider({ collections }: CollectionSliderProps)
     setIndex((nextIndex + active.length) % active.length);
   }
 
+  function handleArrowClick(event: React.MouseEvent<HTMLButtonElement>, nextIndex: number) {
+    event.preventDefault();
+    event.stopPropagation();
+    go(nextIndex);
+  }
+
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
       <div className="flex items-end justify-between mb-6 sm:mb-8">
@@ -67,14 +73,7 @@ export default function CollectionSlider({ collections }: CollectionSliderProps)
             <ProductImage src={collection.bannerPhoto || ""} alt={collection.name} className="absolute inset-0" eager={slideIndex === 0} />
             <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/45 to-black/10" />
             <div className="relative z-10 h-full flex flex-col justify-end p-6 sm:p-10 text-white max-w-2xl">
-              <span className="hang-tag bg-[var(--color-primary)] text-white w-fit text-[10px]">
-                {collection.productIds.length} products
-              </span>
-              <h3 className="text-display text-4xl sm:text-6xl mt-4">{collection.sectionTitle || collection.name}</h3>
-              {collection.description && <p className="text-sm sm:text-base text-neutral-200 mt-3 line-clamp-2">{collection.description}</p>}
-              <span className="btn btn-sm w-fit mt-5 bg-white text-black">
-                Explore Collection <ArrowRight size={14} />
-              </span>
+              <h3 className="text-display text-4xl sm:text-6xl">{collection.sectionTitle || collection.name}</h3>
             </div>
           </Link>
         ))}
@@ -83,17 +82,17 @@ export default function CollectionSlider({ collections }: CollectionSliderProps)
           <>
             <button
               type="button"
-              onClick={() => go(index - 1)}
+              onClick={(event) => handleArrowClick(event, index - 1)}
               aria-label="Previous collection"
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/45 text-white flex items-center justify-center hover:bg-black/70"
+              className="absolute left-3 top-1/2 z-20 flex h-12 w-12 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full bg-black/65 text-white shadow-lg hover:bg-black/80 sm:h-10 sm:w-10"
             >
               <ChevronLeft size={18} />
             </button>
             <button
               type="button"
-              onClick={() => go(index + 1)}
+              onClick={(event) => handleArrowClick(event, index + 1)}
               aria-label="Next collection"
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/45 text-white flex items-center justify-center hover:bg-black/70"
+              className="absolute right-3 top-1/2 z-20 flex h-12 w-12 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full bg-black/65 text-white shadow-lg hover:bg-black/80 sm:h-10 sm:w-10"
             >
               <ChevronRight size={18} />
             </button>

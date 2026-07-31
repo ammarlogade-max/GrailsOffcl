@@ -114,7 +114,6 @@ export default function SettingsAdmin() {
       <div className="card p-5 space-y-4">
         <h3 className="font-semibold text-sm">Social Links</h3>
         <div className="grid sm:grid-cols-3 gap-4">
-          <div><label className="field-label">Instagram</label><input value={settings.instagramUrl} onChange={(e) => updateSettings({ instagramUrl: e.target.value })} onBlur={saved} className="input" /></div>
           <div><label className="field-label">Facebook</label><input value={settings.facebookUrl} onChange={(e) => updateSettings({ facebookUrl: e.target.value })} onBlur={saved} className="input" /></div>
           <div><label className="field-label">YouTube</label><input value={settings.youtubeUrl} onChange={(e) => updateSettings({ youtubeUrl: e.target.value })} onBlur={saved} className="input" /></div>
           <div><label className="field-label">Twitter / X</label><input value={settings.twitterUrl} onChange={(e) => updateSettings({ twitterUrl: e.target.value })} onBlur={saved} className="input" /></div>
