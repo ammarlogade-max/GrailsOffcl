@@ -119,8 +119,12 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Empty file" }, 400);
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    // Read secrets with fallbacks so Dashboard/CLI restrictions on names
+    // that start with `SUPABASE_` don't block deployments. Prefer the
+    // standard names, but allow alternate names such as
+    // `PUBLIC_SUPABASE_URL`, `SERVICE_ROLE_KEY`, `PUBLIC_ANON_KEY`.
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? Deno.env.get("PUBLIC_SUPABASE_URL") ?? Deno.env.get("MY_SUPABASE_URL")!;
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SERVICE_ROLE_KEY") ?? Deno.env.get("MY_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
     // Rate limit (complements the permanent max-attempts cap below — this
@@ -157,7 +161,7 @@ Deno.serve(async (req) => {
     const authHeader = req.headers.get("Authorization");
     if (order.customer_id) {
       if (!authHeader) return jsonResponse({ error: "Please sign in to submit payment proof for this order" }, 401);
-      const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+      const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("PUBLIC_ANON_KEY") ?? Deno.env.get("MY_ANON_KEY")!;
       const callerClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
       const { data: userData } = await callerClient.auth.getUser();
       isOwner = userData?.user?.id === order.customer_id;
