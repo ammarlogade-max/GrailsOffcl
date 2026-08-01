@@ -4,6 +4,7 @@ import AnnouncementBar from "./AnnouncementBar";
 import Header from "./Header";
 import Footer from "./Footer";
 import Toaster from "../ui/Toaster";
+import StoreNotice from "../ui/StoreNotice";
 import { useThemeSync } from "../../lib/useThemeSync";
 import { useAuthStore } from "../../store/authStore";
 import { useWishlistStore } from "../../store/wishlistStore";
@@ -88,6 +89,7 @@ export default function CustomerLayout() {
         <Outlet />
       </main>
       <Footer />
+      <StoreNotice />
       <Toaster />
     </div>
   );

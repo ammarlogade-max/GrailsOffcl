@@ -80,15 +80,24 @@ function QRPaymentPanel({ confirmation, onSubmitted }: { confirmation: OrderConf
   const showToast = useToastStore((s) => s.show);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [amountClaimed, setAmountClaimed] = useState(String(confirmation.total));
+  const [amountClaimed, setAmountClaimed] = useState(
+    confirmation.paymentMethod === "cod" ? "200" : String(confirmation.total)
+  );
   const [guestContact, setGuestContact] = useState("");
   const [uploading, setUploading] = useState(false);
 
+  const isCodAdvance = confirmation.paymentMethod === "cod";
+  const advanceAmount = isCodAdvance ? 200 : confirmation.total;
+
   useEffect(() => {
     if (!settings.upiId) { setQrDataUrl(null); return; }
-    const upiUrl = `upi://pay?pa=${encodeURIComponent(settings.upiId)}&pn=${encodeURIComponent(settings.brandName)}&am=${confirmation.total.toFixed(2)}&cu=INR&tn=${encodeURIComponent(confirmation.orderNumber)}`;
+    const upiUrl = `upi://pay?pa=${encodeURIComponent(settings.upiId)}&pn=${encodeURIComponent(settings.brandName)}&am=${advanceAmount.toFixed(2)}&cu=INR&tn=${encodeURIComponent(confirmation.orderNumber)}`;
     QRCode.toDataURL(upiUrl, { width: 240, margin: 1 }).then(setQrDataUrl).catch(() => setQrDataUrl(null));
-  }, [settings.upiId, settings.brandName, confirmation.total, confirmation.orderNumber]);
+  }, [settings.upiId, settings.brandName, advanceAmount, confirmation.orderNumber]);
+
+  useEffect(() => {
+    setAmountClaimed(String(advanceAmount));
+  }, [advanceAmount]);
 
   const attemptsLeft = settings.qrMaxPaymentAttempts - confirmation.attemptCount;
   const maxedOut = attemptsLeft <= 0;
@@ -141,7 +150,7 @@ function QRPaymentPanel({ confirmation, onSubmitted }: { confirmation: OrderConf
     return (
       <div className="card p-5 mt-6 text-left border-neutral-200">
         <div className="flex items-center gap-2 text-neutral-700 font-medium"><XCircle size={18} /> This order was cancelled</div>
-        {confirmation.latestProof?.adminNote || confirmation.paymentMethod === "qr" ? (
+        {confirmation.latestProof?.adminNote || confirmation.paymentMethod === "qr" || confirmation.paymentMethod === "cod" ? (
           <p className="text-sm text-neutral-500 mt-1">
             If payment wasn't completed in time, the order is automatically cancelled and the items are released back into stock.
           </p>
@@ -168,7 +177,7 @@ function QRPaymentPanel({ confirmation, onSubmitted }: { confirmation: OrderConf
               QR unavailable — pay to {settings.upiId || "the store's UPI ID"} directly
             </div>
           )}
-          <p className="text-sm font-semibold mt-2">{formatINR(confirmation.total)}</p>
+          <p className="text-sm font-semibold mt-2">{formatINR(advanceAmount)}</p>
           <p className="text-xs text-neutral-500">Scan with any UPI app</p>
         </div>
 
@@ -196,10 +205,12 @@ function QRPaymentPanel({ confirmation, onSubmitted }: { confirmation: OrderConf
                   <input value={guestContact} onChange={(e) => setGuestContact(e.target.value)} className="input" required />
                 </div>
               )}
-              <div>
-                <label className="field-label">Amount Paid (₹)</label>
-                <input type="number" step="0.01" value={amountClaimed} onChange={(e) => setAmountClaimed(e.target.value)} className="input" />
-              </div>
+              {!isCodAdvance && (
+                <div>
+                  <label className="field-label">Amount Paid (₹)</label>
+                  <input type="number" step="0.01" value={amountClaimed} onChange={(e) => setAmountClaimed(e.target.value)} className="input" />
+                </div>
+              )}
               <div>
                 <label className="field-label">Payment Screenshot</label>
                 <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] || null)} className="input" required />
@@ -263,14 +274,31 @@ export default function OrderSuccess() {
     );
   }
 
-  const isQrPending = confirmation.paymentMethod === "qr" && confirmation.paymentStatus !== "paid" && confirmation.status !== "cancelled";
+  const hasPendingProof = confirmation.latestProof?.status === "pending";
+  const isAwaitingVerification = confirmation.paymentStatus === "awaiting_verification" && confirmation.status !== "cancelled";
+  const isPendingPayment = ["qr", "cod"].includes(confirmation.paymentMethod) && confirmation.paymentStatus !== "paid" && confirmation.status !== "cancelled";
+  const isPendingAwaitingUpload = isPendingPayment && !hasPendingProof;
+  const isProofSubmitted = isPendingPayment && hasPendingProof;
+  const isPaymentIncomplete = confirmation.paymentStatus !== "paid" && confirmation.status !== "cancelled";
+  const showPendingState = isPaymentIncomplete;
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-      <CheckCircle2 size={56} className={isQrPending ? "mx-auto text-amber-500" : "mx-auto text-green-500"} />
-      <h1 className="text-display text-3xl sm:text-4xl mt-4">{isQrPending ? "Order Placed!" : "Order Confirmed!"}</h1>
+      <CheckCircle2 size={56} className={showPendingState ? "mx-auto text-amber-500" : "mx-auto text-green-500"} />
+      <h1 className="text-display text-3xl sm:text-4xl mt-4">
+        {isAwaitingVerification
+          ? "Payment Submitted"
+          : isPendingAwaitingUpload
+          ? "Please Complete Your Payment"
+          : isProofSubmitted
+          ? "Order Placed!"
+          : showPendingState
+          ? "Order Placed!"
+          : "Order Confirmed!"}
+      </h1>
       <p className="text-neutral-500 mt-2">
-        Thank you {confirmation.shippingName.split(" ")[0]}! Your order <span className="font-semibold text-neutral-800">{confirmation.orderNumber}</span> has been placed.
+        Thank you {confirmation.shippingName.split(" ")[0]}! Your order <span className="font-semibold text-neutral-800">{confirmation.orderNumber}</span>
+        {isAwaitingVerification ? " has been placed and is awaiting payment verification." : isPendingAwaitingUpload ? " is waiting for your payment screenshot to complete the order." : isProofSubmitted ? " has been placed and your payment screenshot is now awaiting verification." : showPendingState ? " has been placed — complete your payment to confirm it." : "."}
       </p>
 
       <div className="card p-5 text-left mt-8">
@@ -286,12 +314,13 @@ export default function OrderSuccess() {
           <span className="text-neutral-500">Delivery Address</span>
           <span className="text-right max-w-[60%]">{confirmation.shippingLine1}, {confirmation.shippingCity}, {confirmation.shippingState} {confirmation.shippingPincode}</span>
         </div>
-        <div className="border-t border-neutral-200 pt-3 flex justify-between font-semibold">
-          <span>{isQrPending ? "Amount Due" : "Total Paid"}</span><span>{formatINR(confirmation.total)}</span>
-        </div>
+                <div className="border-t border-neutral-200 pt-3 flex justify-between font-semibold">
+            <span>{isAwaitingVerification ? "Waiting for verification" : isPendingPayment ? (confirmation.paymentMethod === "cod" ? "Advance Payment Due" : "Amount Due") : "Total Paid"}</span>
+            <span>{formatINR(confirmation.paymentMethod === "cod" && isPendingPayment ? 200 : confirmation.total)}</span>
+          </div>
       </div>
 
-      {confirmation.paymentMethod === "qr" && (
+{isPendingPayment && (
         <>
           <QRPaymentPanel confirmation={confirmation} onSubmitted={loadConfirmation} />
           <button onClick={refresh} disabled={refreshing} className="btn btn-outline btn-sm mt-3">

@@ -2,8 +2,8 @@ import { X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 
 export default function Modal({
-  open, onClose, title, children, size = "md",
-}: { open: boolean; onClose: () => void; title: string; children: ReactNode; size?: "sm" | "md" | "lg" | "xl" }) {
+  open, onClose, title, children, size = "md", hideTitle = false,
+}: { open: boolean; onClose: () => void; title: string; children: ReactNode; size?: "sm" | "md" | "lg" | "xl"; hideTitle?: boolean }) {
   const widths = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-3xl", xl: "max-w-5xl" };
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -52,22 +52,34 @@ export default function Modal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden="true" />
+    <div className="fixed inset-0 z-[90] flex min-h-screen items-center justify-center px-3 py-4">
+      <div className="absolute inset-0 bg-black/65" onClick={onClose} aria-hidden="true" />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`relative bg-white rounded-xl shadow-2xl w-full ${widths[size]} max-h-[88vh] flex flex-col animate-fade-up`}
+        className={`relative ${hideTitle ? "bg-transparent" : "bg-white"} rounded-[24px] shadow-[0_30px_80px_rgba(15,23,42,0.45)] w-full ${widths[size]} max-w-[700px] max-h-[85vh] flex flex-col animate-fade-up overflow-hidden`}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-neutral-200">
-          <h3 id={titleId} className="font-semibold text-neutral-900">{title}</h3>
-          <button ref={closeButtonRef} onClick={onClose} aria-label="Close" className="p-1 rounded-full hover:bg-neutral-100 text-neutral-500">
+        {!hideTitle && (
+          <div className="flex items-center justify-between px-5 py-4 border-b border-neutral-200">
+            <h3 id={titleId} className="font-semibold text-neutral-900">{title}</h3>
+            <button ref={closeButtonRef} onClick={onClose} aria-label="Close" className="p-1 rounded-full hover:bg-neutral-100 text-neutral-500">
+              <X size={18} />
+            </button>
+          </div>
+        )}
+        {hideTitle && (
+          <button
+            ref={closeButtonRef}
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute right-3 top-3 z-10 rounded-full border border-white/20 bg-white/10 p-2 text-white transition hover:border-[#3E87FE] hover:bg-[#3E87FE]/15"
+          >
             <X size={18} />
           </button>
-        </div>
-        <div className="overflow-y-auto px-5 py-4">{children}</div>
+        )}
+        <div className={`${hideTitle ? "overflow-hidden" : "overflow-y-auto"} ${hideTitle ? "px-0 py-0" : "px-5 py-4"}`}>{children}</div>
       </div>
     </div>
   );

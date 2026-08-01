@@ -222,7 +222,7 @@ declare
 begin
   for v_order in
     select id from public.orders
-    where payment_method = 'qr'
+    where payment_method in ('qr', 'cod')
       and status = 'pending'
       and payment_status in ('pending', 'awaiting_verification')
       and payment_due_at is not null
@@ -351,14 +351,13 @@ begin
   end if;
   v_cod_charge := case when p_payment_method = 'cod' then v_cod_fee else 0 end;
 
-  -- 4. Create order. QR orders sit at status='pending'/payment_status='pending'
-  -- until an admin verifies the uploaded screenshot (see review_payment_proof) —
-  -- unlike COD (verified on delivery) and online/Razorpay (already verified
-  -- before this function is even called), a QR order hasn't actually been
-  -- paid for yet at the moment it's placed.
-  v_payment_status := case when p_payment_method = 'cod' then 'pending' when p_payment_method = 'qr' then 'pending' else 'paid' end;
-  v_order_status := case when p_payment_method = 'qr' then 'pending' else 'confirmed' end;
-  v_payment_due_at := case when p_payment_method = 'qr' then now() + (coalesce(v_qr_expiry_hours, 24) || ' hours')::interval else null end;
+  -- 4. Create order. All orders start at status='pending' so staff can confirm
+  -- or move them to any other state later. QR and COD payments remain pending
+  -- until payment proof is verified or delivery occurs, while online/Razorpay
+  -- payments are already paid.
+  v_payment_status := case when p_payment_method in ('cod', 'qr') then 'pending' else 'paid' end;
+  v_order_status := 'pending';
+  v_payment_due_at := case when p_payment_method in ('cod', 'qr') then now() + (coalesce(v_qr_expiry_hours, 24) || ' hours')::interval else null end;
 
   insert into public.orders (
     order_number, customer_id, guest_email, guest_phone,
@@ -376,9 +375,6 @@ begin
   ) returning * into v_order;
 
   insert into public.order_status_history (order_id, status) values (v_order.id, 'pending');
-  if v_order_status = 'confirmed' then
-    insert into public.order_status_history (order_id, status) values (v_order.id, 'confirmed');
-  end if;
 
   -- 5. Order items + stock decrement + total_sold increment
   for v_item in select * from jsonb_array_elements(p_items) loop

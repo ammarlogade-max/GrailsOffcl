@@ -10,6 +10,7 @@ import { useWishlistStore } from "../../store/wishlistStore";
 import { useToastStore } from "../../store/toastStore";
 import ProductImage from "../../components/customer/ProductImage";
 import Rating from "../../components/ui/Rating";
+import AdvancePaymentNotice from "../../components/ui/AdvancePaymentNotice";
 import ProductGrid from "../../components/customer/ProductGrid";
 import { formatDate, formatINR } from "../../lib/format";
 import { useSEO, SITE_URL } from "../../lib/useSEO";
@@ -273,6 +274,8 @@ export default function ProductDetail() {
               <Heart size={18} className={isWishlisted ? "fill-rose-500 text-rose-500" : ""} />
             </button>
           </div>
+
+          <AdvancePaymentNotice />
 
           <div className="grid grid-cols-3 gap-3 mt-6 text-xs text-neutral-600">
             <div className="flex flex-col items-center text-center gap-1.5 p-3 border border-neutral-200 rounded-lg">

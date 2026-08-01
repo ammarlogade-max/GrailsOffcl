@@ -147,7 +147,7 @@ Deno.serve(async (req) => {
     if (orderError || !order) {
       return jsonResponse({ error: "Order not found" }, 404);
     }
-    if (order.payment_method !== "qr") {
+    if (!["qr", "cod"].includes(order.payment_method)) {
       return jsonResponse({ error: "This order isn't using QR payment" }, 400);
     }
     if (order.status !== "pending" || !["pending", "awaiting_verification"].includes(order.payment_status)) {
@@ -227,8 +227,8 @@ Deno.serve(async (req) => {
       .insert({
         order_id,
         storage_path: path,
-        amount_claimed: amount_claimed ?? null,
-        order_total: order.total,
+        amount_claimed: order.payment_method === "cod" ? 200 : amount_claimed ?? null,
+        order_total: order.payment_method === "cod" ? 200 : order.total,
         upi_id_used: settings?.upi_id || null,
         currency: "INR",
         gateway: "qr",

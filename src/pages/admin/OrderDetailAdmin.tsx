@@ -41,7 +41,7 @@ export default function OrderDetailAdmin() {
   };
 
   useEffect(() => {
-    if (order?.paymentMethod === "qr") loadProofs();
+    if (order?.paymentMethod === "qr" || order?.paymentMethod === "cod") loadProofs();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, order?.paymentMethod]);
 
@@ -214,7 +214,7 @@ export default function OrderDetailAdmin() {
             </span>
           </div>
 
-          {order.paymentMethod === "qr" && (
+          {['qr', 'cod'].includes(order.paymentMethod) && (
             <div className="card p-5">
               <h3 className="font-semibold text-sm mb-3">Payment Proof</h3>
               {proofs.length === 0 && <p className="text-sm text-neutral-400">No screenshot submitted yet.</p>}
