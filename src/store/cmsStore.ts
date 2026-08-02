@@ -254,7 +254,6 @@ const defaultFooterGroups: FooterLinkGroup[] = [
     { label: "Sale", url: "/collections/festival-sale" },
   ]},
   { groupName: "Help", links: [
-    { label: "Track Order", url: "/track" },
     { label: "Returns & Exchange", url: "/account/orders" },
     { label: "FAQs", url: "/faq" },
     { label: "Contact Us", url: "/" },

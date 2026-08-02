@@ -50,7 +50,6 @@ export default function CollectionSlider({ collections }: CollectionSliderProps)
         <div>
           <div className="eyebrow text-[var(--color-primary)] mb-1.5">Shop by</div>
           <h2 className="text-display text-3xl sm:text-4xl">Collections</h2>
-          <p className="text-neutral-500 mt-1.5 text-sm sm:text-base">Curated product groups from the admin panel</p>
         </div>
       </div>
 
