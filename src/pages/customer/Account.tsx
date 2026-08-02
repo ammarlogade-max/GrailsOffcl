@@ -3,7 +3,7 @@ import { useAuthStore } from "../../store/authStore";
 import { useSEO } from "../../lib/useSEO";
 
 export default function Account() {
-  const { user, logout } = useAuthStore();
+  const { user } = useAuthStore();
   useSEO({ title: "My Account", index: false });
   if (!user) return <Navigate to="/login" replace />;
 
