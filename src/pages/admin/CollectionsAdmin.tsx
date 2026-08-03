@@ -92,7 +92,16 @@ export default function CollectionsAdmin() {
               <p className="text-xs text-neutral-400 mt-1">{c.productIds.length} products · {c.showOnHomepage ? "On homepage" : "Not on homepage"}</p>
               <div className="flex gap-2 mt-3">
                 <button onClick={() => setEditing(c.id)} className="btn btn-outline btn-sm flex-1"><Pencil size={12} /> Edit</button>
-                <button onClick={() => handleDelete(c.id)} aria-label={`Delete ${c.name}`} className="p-2 text-neutral-400 hover:text-rose-500"><Trash2 size={14} /></button>
+                <button
+                  onClick={() => {
+                    if (!confirm(`Delete collection \"${c.name}\"? This cannot be undone.`)) return;
+                    handleDelete(c.id);
+                  }}
+                  aria-label={`Delete ${c.name}`}
+                  className="p-2 text-neutral-400 hover:text-rose-500"
+                >
+                  <Trash2 size={14} />
+                </button>
               </div>
             </div>
           </div>

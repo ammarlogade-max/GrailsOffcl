@@ -55,7 +55,7 @@ export default function MediaAdmin() {
         <div className="flex gap-2">
           <div className="relative">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search files..." className="input pl-8 !py-2 text-sm" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search files..." className="input input-icon-left !py-2 text-sm" />
           </div>
           <input ref={fileInputRef} type="file" accept="image/*,video/*" className="hidden" onChange={handleFileSelected} />
           <button onClick={() => fileInputRef.current?.click()} disabled={uploading} className="btn btn-primary btn-sm">
@@ -70,7 +70,13 @@ export default function MediaAdmin() {
         {filtered.map((m) => (
           <div key={m.id} className="card overflow-hidden group relative">
             <div className="aspect-square bg-neutral-50"><ProductImage src={m.photo} alt={m.altText} /></div>
-            <button onClick={() => handleDelete(m.id)} className="absolute top-2 right-2 p-1.5 rounded-full bg-white/90 text-neutral-500 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-opacity">
+            <button
+              onClick={() => {
+                if (!confirm(`Delete ${m.fileName}? This will remove the media file from the library.`)) return;
+                handleDelete(m.id);
+              }}
+              className="absolute top-2 right-2 p-1.5 rounded-full bg-white/90 text-neutral-500 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-opacity"
+            >
               <Trash2 size={13} />
             </button>
             <div className="p-2">

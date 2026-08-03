@@ -22,3 +22,7 @@ export const supabase = createClient<Database>(
     },
   }
 );
+
+if (import.meta.env.DEV && typeof window !== "undefined") {
+  (window as any).supabase = supabase;
+}

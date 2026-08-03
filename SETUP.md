@@ -46,6 +46,7 @@ This runs, in order:
 - `0004_rls.sql` — Row Level Security policies for every table
 - `0005_storage.sql` — storage buckets (`product-images`, `banners`, `media`)
 - `0006_reference_data.sql` — roles, email templates, shipping zones, footer, default homepage content
+- `0019_qr_payment_flow.sql` and `0020_order_contact_otp.sql` — QR payment flow, order confirmation OTP, and verification storage
 
 **Alternative (no CLI):** paste each file's contents into the Supabase Dashboard's **SQL Editor** and run them in the numbered order above.
 
@@ -115,6 +116,32 @@ Repeat step 4 with a different `role_id` (`store_manager`, `inventory_manager`, 
 6. When you're ready to go live: switch to **Live Mode** keys in Razorpay (after KYC is approved) and update the same secrets/env var with the live key id/secret.
 
 Cash on Delivery needs none of this — it's handled entirely by the `place_order` database function.
+
+### 5.1 Order confirmation OTP
+
+This app now requires a one-time email code before a QR/COD order can continue to the payment / proof-upload step.
+
+1. In **Supabase Dashboard → Authentication → Providers → Email**, make sure email auth is enabled.
+2. In **Authentication → Email Templates**, customize the OTP template so it shows the 6-digit code clearly. Supabase must be sending actual OTP codes, not just a generic login link.
+3. If you are using your own sender, configure **SMTP settings** there as well. For production, a custom SMTP provider is strongly recommended.
+4. Deploy the new Edge Functions:
+   ```bash
+   supabase functions deploy send-order-otp
+   supabase functions deploy verify-order-otp
+   supabase functions deploy submit-payment-proof
+   ```
+5. Set the function secrets if they are not already present:
+   ```bash
+   supabase secrets set SUPABASE_URL=https://<your-project-ref>.supabase.co
+   supabase secrets set SUPABASE_ANON_KEY=<your anon key>
+   supabase secrets set SUPABASE_SERVICE_ROLE_KEY=<your service role key>
+   ```
+6. Run `supabase db push` again after adding the `0020_order_contact_otp.sql` migration.
+
+Notes:
+- Guest orders verify the checkout email used on the order.
+- Signed-in customers verify their account email.
+- The OTP gate is enforced again before payment proof upload, so users cannot bypass it by going straight to the submit-proof function.
 
 ---
 
@@ -212,6 +239,7 @@ This is a single-page app using React Router. Both Vercel and Netlify handle SPA
 - [ ] Review/adjust `shipping_zones` and `shipping_rates` for your actual courier rates.
 - [ ] Switch Razorpay to live keys once KYC is approved (step 5.6).
 - [ ] Set up a custom SMTP provider in Supabase (**Authentication → Email Templates → SMTP Settings**) so password reset / confirmation emails don't come from Supabase's shared, rate-limited sender.
+- [ ] Confirm the order OTP email template and SMTP settings are working, then test one QR/COD order end-to-end.
 - [ ] Turn on Supabase's daily backups (Settings → Database → Backups) once you have real customer data.
 - [ ] Add your Google Analytics / Meta Pixel IDs in **Admin → Website Settings**.
 

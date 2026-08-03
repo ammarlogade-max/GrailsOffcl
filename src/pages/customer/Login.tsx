@@ -40,14 +40,14 @@ export default function Login() {
           <label className="field-label">Email</label>
           <div className="relative">
             <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-            <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input pl-9" />
+            <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input input-icon-left" />
           </div>
         </div>
         <div>
           <label className="field-label">Password</label>
           <div className="relative">
             <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-            <input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="input pl-9" placeholder="Your password" />
+            <input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="input input-icon-left" placeholder="Your password" />
           </div>
         </div>
         <button disabled={submitting} className="btn btn-primary w-full">{submitting ? "Signing in..." : "Login"}</button>

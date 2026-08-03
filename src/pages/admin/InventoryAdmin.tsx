@@ -66,7 +66,7 @@ export default function InventoryAdmin() {
       <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
         <div className="relative flex-1 max-w-sm">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search SKU or product..." className="input pl-9" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search SKU or product..." className="input input-icon-left" />
         </div>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={onlyLow} onChange={(e) => setOnlyLow(e.target.checked)} className="accent-[var(--color-primary)]" />

@@ -209,7 +209,15 @@ export default function SettingsAdmin() {
                       <span className="font-mono">{r.ipAddress}</span>
                       {r.reason && <span className="text-neutral-400 ml-2">— {r.reason}</span>}
                     </span>
-                    <button onClick={() => handleDeleteRule(r.id)} className="text-neutral-400 hover:text-rose-500"><Trash2 size={14} /></button>
+                    <button
+                      onClick={() => {
+                        if (!confirm(`Delete IP rule for ${r.ipAddress}?`)) return;
+                        handleDeleteRule(r.id);
+                      }}
+                      className="text-neutral-400 hover:text-rose-500"
+                    >
+                      <Trash2 size={14} />
+                    </button>
                   </div>
                 ))}
                 {rules.length === 0 && <p className="text-xs text-neutral-400">No IP rules — everyone can reach the store.</p>}

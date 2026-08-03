@@ -10,6 +10,7 @@ interface SupportState {
   loaded: boolean;
   fetchAll: () => Promise<void>;
   updateTicketStatus: (id: string, status: SupportTicket["status"]) => Promise<void>;
+  updateTicketSubject: (id: string, subject: string) => Promise<void>;
   replyTicket: (id: string, body: string) => Promise<void>;
   updateReturnStatus: (id: string, status: ReturnRequest["status"]) => Promise<void>;
   /** Live sync for the admin Support page — new tickets, new customer
@@ -77,6 +78,13 @@ export const useSupportStore = create<SupportState>()(
       const { error } = await supabase.from("support_tickets").update({ status }).eq("id", id);
       if (error) throw error;
       set((s) => ({ tickets: s.tickets.map((t) => (t.id === id ? { ...t, status } : t)) }));
+    },
+
+    updateTicketSubject: async (id, subject) => {
+      const sanitized = sanitizeText(subject);
+      const { error } = await supabase.from("support_tickets").update({ subject: sanitized }).eq("id", id);
+      if (error) throw error;
+      set((s) => ({ tickets: s.tickets.map((t) => (t.id === id ? { ...t, subject: sanitized } : t)) }));
     },
 
     replyTicket: async (id, rawBody) => {

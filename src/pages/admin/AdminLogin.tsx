@@ -82,14 +82,14 @@ export default function AdminLogin() {
             <label className="field-label">Email</label>
             <div className="relative">
               <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-              <input value={email} onChange={(e) => setEmail(e.target.value)} className="input pl-9" type="email" required />
+              <input value={email} onChange={(e) => setEmail(e.target.value)} className="input input-icon-left" type="email" required />
             </div>
           </div>
           <div>
             <label className="field-label">Password</label>
             <div className="relative">
               <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-              <input value={password} onChange={(e) => setPassword(e.target.value)} className="input pl-9" type="password" required />
+              <input value={password} onChange={(e) => setPassword(e.target.value)} className="input input-icon-left" type="password" required />
             </div>
           </div>
           {error && <p className="text-sm text-rose-600">{error}</p>}

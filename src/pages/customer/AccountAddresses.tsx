@@ -103,7 +103,15 @@ export default function AccountAddresses() {
               <p className="text-sm text-neutral-500">{a.line1}, {a.city}, {a.state} - {a.pincode}</p>
               <p className="text-sm text-neutral-500">{a.phone}</p>
               <div className="flex gap-3 mt-3">
-                <button onClick={() => removeAddress(a.id)} className="text-xs text-rose-500 flex items-center gap-1"><Trash2 size={12} /> Remove</button>
+                <button
+                  onClick={() => {
+                    if (!confirm(`Remove the ${a.label.toLowerCase()} address?`)) return;
+                    removeAddress(a.id);
+                  }}
+                  className="text-xs text-rose-500 flex items-center gap-1"
+                >
+                  <Trash2 size={12} /> Remove
+                </button>
               </div>
             </div>
           ))}

@@ -346,7 +346,15 @@ export default function HomepageCMS() {
               </div>
               <div className="flex sm:flex-col items-center gap-3 shrink-0">
                 <Toggle on={b.active} onChange={(v) => { updateBanner(b.id, { active: v }); notifySaved(() => persistBanner(b.id)); }} />
-                <button onClick={() => handleRemoveBanner(b.id)} className="text-neutral-400 hover:text-rose-500"><Trash2 size={15} /></button>
+                <button
+                  onClick={() => {
+                    if (!confirm(`Remove banner \"${b.title}\"? This cannot be undone.`)) return;
+                    handleRemoveBanner(b.id);
+                  }}
+                  className="text-neutral-400 hover:text-rose-500"
+                >
+                  <Trash2 size={15} />
+                </button>
               </div>
             </div>
           ))}

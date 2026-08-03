@@ -60,7 +60,7 @@ export default function Header() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search sneakers, brands..."
-                className="input pl-9 !py-2 text-sm"
+                className="input input-icon-left !py-2 text-sm"
               />
             </form>
 
@@ -108,7 +108,7 @@ export default function Header() {
             <div className="flex-1 overflow-y-auto p-5">
               <form onSubmit={submitSearch} className="relative mb-4">
                 <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search..." className="input pl-9 !py-2 text-sm" />
+                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search..." className="input input-icon-left !py-2 text-sm" />
               </form>
               <div className="space-y-2">
                 {categories.length > 0
@@ -191,6 +191,7 @@ export default function Header() {
                     <button
                       type="button"
                       onClick={async () => {
+                        if (!confirm("Log out of your account?")) return;
                         setMobileOpen(false);
                         await logout();
                         navigate("/");

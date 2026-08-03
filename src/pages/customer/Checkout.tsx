@@ -228,16 +228,16 @@ export default function Checkout() {
             <div className="card p-5">
               <h3 className="font-semibold mb-4">Delivery Speed</h3>
               <div className="space-y-2.5">
-                <label className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer ${!express ? "border-[var(--color-primary)] bg-orange-50/40" : "border-neutral-200"}`}>
-                  <input type="radio" checked={!express} onChange={() => setExpress(false)} className="accent-[var(--color-primary)]" />
+                <label className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer ${!express ? "border-(--color-primary) bg-orange-50/40" : "border-neutral-200"}`}>
+                  <input type="radio" checked={!express} onChange={() => setExpress(false)} className="accent-(--color-primary)" />
                   <Truck size={18} className="text-neutral-500" />
                   <div className="flex-1">
                     <p className="text-sm font-medium">Standard Delivery</p>
                     <p className="text-xs text-neutral-500">{zoneRate ? `${zoneRate.minDays}-${zoneRate.maxDays} days` : "Regular delivery"}</p>
                   </div>
                 </label>
-                <label className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer ${express ? "border-[var(--color-primary)] bg-orange-50/40" : "border-neutral-200"}`}>
-                  <input type="radio" checked={express} onChange={() => setExpress(true)} className="accent-[var(--color-primary)]" />
+                <label className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer ${express ? "border-(--color-primary) bg-orange-50/40" : "border-neutral-200"}`}>
+                  <input type="radio" checked={express} onChange={() => setExpress(true)} className="accent-(--color-primary)" />
                   <Zap size={18} className="text-neutral-500" />
                   <div className="flex-1">
                     <p className="text-sm font-medium">Express Delivery</p>
@@ -260,8 +260,8 @@ export default function Checkout() {
                       { id: "online" as const, label: "Card / Net Banking", desc: razorpayEnabled ? "Secure payment gateway" : "Online payments coming soon", icon: CreditCard, disabled: !razorpayEnabled },
                     ]),
               ].map((opt) => (
-                <label key={opt.id} className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer ${payment === opt.id ? "border-[var(--color-primary)] bg-orange-50/40" : "border-neutral-200"} ${opt.disabled ? "opacity-40 cursor-not-allowed" : ""}`}>
-                  <input type="radio" checked={payment === opt.id} disabled={opt.disabled} onChange={() => setPayment(opt.id)} className="accent-[var(--color-primary)]" />
+                <label key={opt.id} className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer ${payment === opt.id ? "border-(--color-primary) bg-orange-50/40" : "border-neutral-200"} ${opt.disabled ? "opacity-40 cursor-not-allowed" : ""}`}>
+                  <input type="radio" checked={payment === opt.id} disabled={opt.disabled} onChange={() => setPayment(opt.id)} className="accent-(--color-primary)" />
                   <opt.icon size={18} className="text-neutral-500" />
                   <div className="flex-1">
                     <p className="text-sm font-medium">{opt.label}</p>

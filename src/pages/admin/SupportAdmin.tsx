@@ -11,21 +11,34 @@ const returnStatuses: ReturnRequest["status"][] = ["requested", "under_review", 
 const priorityColor: Record<string, string> = { low: "bg-neutral-100 text-neutral-600", normal: "bg-blue-100 text-blue-700", high: "bg-amber-100 text-amber-700", urgent: "bg-rose-100 text-rose-600" };
 
 export default function SupportAdmin() {
-  const { tickets, returns, fetchAll, updateTicketStatus, replyTicket, updateReturnStatus, subscribeRealtime } = useSupportStore();
+  const { tickets, returns, fetchAll, updateTicketStatus, updateTicketSubject, replyTicket, updateReturnStatus, subscribeRealtime } = useSupportStore();
   const showToast = useToastStore((s) => s.show);
   const [view, setView] = useState<"tickets" | "returns">("tickets");
   const [activeTicket, setActiveTicket] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
+  const [subjectDraft, setSubjectDraft] = useState("");
   const ticket = tickets.find((t) => t.id === activeTicket);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
   useEffect(() => subscribeRealtime(), [subscribeRealtime]);
+  useEffect(() => { setSubjectDraft(ticket?.subject ?? ""); }, [ticket?.id, ticket?.subject]);
 
   async function handleTicketStatus(id: string, status: SupportTicket["status"]) {
     try {
       await updateTicketStatus(id, status);
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Failed to update ticket", "error");
+    }
+  }
+
+  async function handleSubjectSave(id: string, value: string) {
+    const trimmed = value.trim();
+    if (!trimmed || trimmed === ticket?.subject) return;
+    try {
+      await updateTicketSubject(id, trimmed);
+      showToast("Subject updated", "success");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to update subject", "error");
     }
   }
 
@@ -107,9 +120,21 @@ export default function SupportAdmin() {
       <Modal open={!!ticket} onClose={() => setActiveTicket(null)} title={ticket?.ticketNumber || ""} size="lg">
         {ticket && (
           <div>
-            <div className="flex justify-between items-center mb-4">
-              <div>
-                <p className="font-medium text-sm">{ticket.subject}</p>
+            <div className="flex justify-between items-start gap-3 mb-4">
+              <div className="flex-1">
+                <input
+                  value={subjectDraft}
+                  onChange={(e) => setSubjectDraft(e.target.value)}
+                  onBlur={() => handleSubjectSave(ticket.id, subjectDraft)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleSubjectSave(ticket.id, subjectDraft);
+                    }
+                  }}
+                  className="input w-full mb-1"
+                  placeholder="Subject"
+                />
                 <p className="text-xs text-neutral-400">{ticket.customerName} · {ticket.customerEmail}</p>
               </div>
               <select value={ticket.status} onChange={(e) => handleTicketStatus(ticket.id, e.target.value as SupportTicket["status"])} className="select !w-auto text-sm">

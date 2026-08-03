@@ -91,7 +91,16 @@ export default function OffersAdmin() {
             <p className="text-xs text-neutral-400 mt-2">{formatDate(o.startsAt)} — {formatDate(o.endsAt)}</p>
             <div className="flex gap-2 mt-3">
               <button onClick={() => { setForm(o); setOpen(true); }} className="btn btn-outline btn-sm flex-1">Edit</button>
-              <button onClick={() => handleDelete(o.id)} aria-label={`Delete ${o.name}`} className="p-2 text-neutral-400 hover:text-rose-500"><Trash2 size={14} /></button>
+              <button
+                onClick={() => {
+                  if (!confirm(`Delete offer \"${o.name}\"? This cannot be undone.`)) return;
+                  handleDelete(o.id);
+                }}
+                aria-label={`Delete ${o.name}`}
+                className="p-2 text-neutral-400 hover:text-rose-500"
+              >
+                <Trash2 size={14} />
+              </button>
             </div>
           </div>
         ))}

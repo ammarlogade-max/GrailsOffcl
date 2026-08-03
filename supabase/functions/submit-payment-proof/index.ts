@@ -158,6 +158,7 @@ Deno.serve(async (req) => {
     // contact-detail cross-check against what's on the order (mirrors the
     // pattern track_order() already uses for guest order lookups).
     let isOwner = false;
+    let resolvedOwnerEmail = "";
     const authHeader = req.headers.get("Authorization");
     if (order.customer_id) {
       if (!authHeader) return jsonResponse({ error: "Please sign in to submit payment proof for this order" }, 401);
@@ -165,14 +166,28 @@ Deno.serve(async (req) => {
       const callerClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
       const { data: userData } = await callerClient.auth.getUser();
       isOwner = userData?.user?.id === order.customer_id;
+      resolvedOwnerEmail = normalizeEmail(userData?.user?.email || "");
     } else {
       isOwner = Boolean(
         (guest_email && order.guest_email && guest_email.toLowerCase() === order.guest_email.toLowerCase()) ||
         (guest_phone && order.guest_phone && normalizePhone(guest_phone) === normalizePhone(order.guest_phone))
       );
+      resolvedOwnerEmail = normalizeEmail(order.guest_email || guest_email || "");
     }
     if (!isOwner) {
       return jsonResponse({ error: "This order doesn't match your account details" }, 403);
+    }
+    if (!resolvedOwnerEmail) {
+      return jsonResponse({ error: "Could not determine the verification email" }, 400);
+    }
+
+    const { data: contactVerification } = await supabase
+      .from("order_contact_verifications")
+      .select("contact_email, verified_at")
+      .eq("order_id", order_id)
+      .maybeSingle();
+    if (!contactVerification || normalizeEmail(contactVerification.contact_email) !== resolvedOwnerEmail) {
+      return jsonResponse({ error: "Please verify the email for this order before uploading payment proof" }, 403);
     }
 
     // Required Change #2: at most one pending proof per order. The unique

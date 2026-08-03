@@ -65,7 +65,13 @@ export default function Cart() {
                     <p className="font-medium text-sm">{product!.name}</p>
                     <p className="text-xs text-neutral-500 mt-0.5">Size: {line.size} · Color: {line.color}</p>
                   </div>
-                  <button onClick={() => removeLine(line.productId, line.size, line.color)} className="text-neutral-400 hover:text-rose-500 shrink-0">
+                  <button
+                    onClick={() => {
+                      if (!confirm(`Remove ${product!.name} from your cart?`)) return;
+                      removeLine(line.productId, line.size, line.color);
+                    }}
+                    className="text-neutral-400 hover:text-rose-500 shrink-0"
+                  >
                     <Trash2 size={16} />
                   </button>
                 </div>
@@ -87,7 +93,15 @@ export default function Cart() {
           {couponCode ? (
             <div className="flex items-center justify-between bg-green-50 border border-green-200 rounded-lg px-3 py-2 mb-4 text-sm">
               <span className="text-green-700 font-medium">{couponCode} applied</span>
-              <button onClick={removeCoupon} className="text-green-700 hover:text-green-900"><X size={14} /></button>
+              <button
+                onClick={() => {
+                  if (!confirm("Remove this coupon from your cart?")) return;
+                  removeCoupon();
+                }}
+                className="text-green-700 hover:text-green-900"
+              >
+                <X size={14} />
+              </button>
             </div>
           ) : (
             <div className="flex gap-2 mb-4">
@@ -97,7 +111,7 @@ export default function Cart() {
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                   placeholder="Coupon code"
-                  className="input pl-8 !py-2 text-sm"
+                  className="input input-icon-left !py-2 text-sm"
                 />
               </div>
               <button onClick={handleApplyCoupon} disabled={applying} className="btn btn-outline btn-sm">{applying ? "..." : "Apply"}</button>

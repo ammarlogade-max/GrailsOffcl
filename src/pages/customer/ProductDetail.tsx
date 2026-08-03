@@ -92,6 +92,12 @@ export default function ProductDetail() {
   const [qty, setQty] = useState(1);
   const [tab, setTab] = useState<"description" | "specs" | "reviews">("description");
 
+  const whatsappPhone = "918446088292";
+  const currentProductUrl = product ? `${window.location.origin}/product/${product.slug}` : "";
+  const whatsappUrl = product
+    ? `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(`I want to buy\n\nProduct: ${product.name}\n\nLink: ${currentProductUrl}`)}`
+    : "#";
+
   const related = useMemo(() => {
     if (!product) return [];
     return visibleProducts.filter((p) => p.categoryId === product.categoryId && p.id !== product.id).slice(0, 4);
@@ -259,13 +265,21 @@ export default function ProductDetail() {
             <span className="text-sm text-neutral-500">{product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}</span>
           </div>
 
-          <div className="flex gap-3 mt-4">
+          <div className="flex flex-col gap-3 mt-4 lg:flex-row">
             <button onClick={() => handleAddToCart(false)} disabled={product.stock === 0} className="btn btn-dark flex-1">
               Add to Cart
             </button>
             <button onClick={() => handleAddToCart(true)} disabled={product.stock === 0} className="btn btn-primary flex-1">
               Buy Now
             </button>
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-primary flex-1"
+            >
+              Order on WhatsApp
+            </a>
             <button
               onClick={async () => { try { await toggleWishlist(product.id); showToast(isWishlisted ? "Removed from wishlist" : "Added to wishlist"); } catch { showToast("Failed to update wishlist", "error"); } }}
               className="btn btn-outline btn-icon"

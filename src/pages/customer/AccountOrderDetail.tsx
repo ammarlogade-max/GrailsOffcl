@@ -73,18 +73,20 @@ export default function AccountOrderDetail() {
 
       {!isCancelledLike ? (
         <div className="card p-5">
-          <div className="flex items-center justify-between">
-            {flow.map((s, i) => (
-              <div key={s} className="flex-1 flex flex-col items-center relative">
-                {i > 0 && <div className={`absolute h-0.5 top-3 -left-1/2 w-full ${i <= currentIdx ? "bg-[var(--color-primary)]" : "bg-neutral-200"}`} />}
-                {i <= currentIdx ? (
-                  <CheckCircle2 size={22} className="text-[var(--color-primary)] bg-white relative z-10" />
-                ) : (
-                  <Circle size={22} className="text-neutral-300 bg-white relative z-10" />
-                )}
-                <span className="text-[10px] sm:text-xs mt-1.5 text-center capitalize">{STATUS_LABELS[s]}</span>
-              </div>
-            ))}
+          <div className="overflow-x-auto">
+            <div className="min-w-[36rem] flex items-center justify-between gap-2">
+              {flow.map((s, i) => (
+                <div key={s} className="min-w-[5.5rem] sm:min-w-[6rem] flex flex-col items-center relative">
+                  {i > 0 && <div className={`absolute h-0.5 top-3 -left-1/2 w-full ${i <= currentIdx ? "bg-[var(--color-primary)]" : "bg-neutral-200"}`} />}
+                  {i <= currentIdx ? (
+                    <CheckCircle2 size={22} className="text-[var(--color-primary)] bg-white relative z-10" />
+                  ) : (
+                    <Circle size={22} className="text-neutral-300 bg-white relative z-10" />
+                  )}
+                  <span className="text-[10px] sm:text-xs mt-1.5 text-center capitalize whitespace-normal break-words max-w-[5.5rem] sm:max-w-[6rem]">{STATUS_LABELS[s]}</span>
+                </div>
+              ))}
+            </div>
           </div>
           {order.trackingNumber && (
             <p className="text-xs text-neutral-500 text-center mt-4">

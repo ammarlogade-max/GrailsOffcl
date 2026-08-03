@@ -69,7 +69,13 @@ export default function AdminTopbar({ onMenuClick, title }: { onMenuClick: () =>
                 <p className="text-sm font-medium">{adminUser?.name}</p>
                 <p className="text-xs text-neutral-500">{adminUser?.email}</p>
               </div>
-              <button onClick={logout} className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50">
+              <button
+                onClick={async () => {
+                  if (!confirm("Log out of the admin panel?")) return;
+                  await logout();
+                }}
+                className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50"
+              >
                 <LogOut size={14} /> Log out
               </button>
             </div>

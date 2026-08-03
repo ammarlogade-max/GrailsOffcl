@@ -114,7 +114,7 @@ export default function OrdersAdmin() {
       <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
         <div className="relative flex-1 max-w-sm">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search order # or customer..." className="input pl-9" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search order # or customer..." className="input input-icon-left" />
         </div>
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="select !w-auto text-sm">
           <option value="all">All Status</option>

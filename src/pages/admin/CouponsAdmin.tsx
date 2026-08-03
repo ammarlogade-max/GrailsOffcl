@@ -79,7 +79,16 @@ export default function CouponsAdmin() {
                 <td className="px-4 py-3"><Toggle on={c.active} onChange={() => handleToggle(c.id)} /></td>
                 <td className="px-4 py-3 text-right flex justify-end gap-2">
                   <button onClick={() => { setForm(c); setOpen(true); }} className="text-xs text-[var(--color-primary)] font-medium">Edit</button>
-                  <button onClick={() => handleDelete(c.id)} aria-label={`Delete ${c.code}`} className="text-neutral-400 hover:text-rose-500"><Trash2 size={14} /></button>
+                  <button
+                    onClick={() => {
+                      if (!confirm(`Delete coupon \"${c.code}\"? This cannot be undone.`)) return;
+                      handleDelete(c.id);
+                    }}
+                    aria-label={`Delete ${c.code}`}
+                    className="text-neutral-400 hover:text-rose-500"
+                  >
+                    <Trash2 size={14} />
+                  </button>
                 </td>
               </tr>
             ))}

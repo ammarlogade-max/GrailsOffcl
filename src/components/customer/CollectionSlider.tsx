@@ -54,7 +54,7 @@ export default function CollectionSlider({ collections }: CollectionSliderProps)
       </div>
 
       <div
-        className="relative h-[260px] sm:h-[350px] rounded-xl overflow-hidden bg-neutral-100"
+        className="relative h-[160px] sm:h-[350px] rounded-xl overflow-hidden bg-neutral-100"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
       >

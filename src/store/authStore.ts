@@ -16,10 +16,15 @@ interface AuthState {
   user: AuthUser | null;
   loading: boolean;
   error: string | null;
+  /** Pending registration awaiting email confirmation. */
+  pendingEmail: string | null;
   /** Call once at app startup (see src/lib/useAuthInit.ts) to restore/subscribe to the real Supabase session. */
   init: () => Promise<void>;
   login: (email: string, password?: string) => Promise<void>;
-  register: (fullName: string, email: string, phone: string, password?: string) => Promise<void>;
+  /** Sends OTP to email for account creation (passwordless). */
+  register: (fullName: string, email: string, phone: string) => Promise<void>;
+  /** Verifies OTP and creates account + profile. */
+  verifyEmailOtp: (email: string, token: string, fullName: string, phone: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -29,6 +34,7 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       loading: false,
       error: null,
+      pendingEmail: null,
 
       init: async () => {
         const { data } = await supabase.auth.getSession();
@@ -60,8 +66,9 @@ export const useAuthStore = create<AuthState>()(
         set({ loading: false });
       },
 
-      register: async (fullName, email, phone, password) => {
-        const cleanName = sanitizeText(fullName);
+      register: async (fullName, email, phone) => {
+        void sanitizeText(fullName);
+        void phone;
         set({ loading: true, error: null });
         try {
           await enforceRateLimit(`register:${email.toLowerCase()}`, 5, 600);
@@ -69,21 +76,46 @@ export const useAuthStore = create<AuthState>()(
           set({ loading: false, error: err instanceof Error ? err.message : "Too many attempts" });
           throw err;
         }
-        const redirectTo = import.meta.env.VITE_SITE_URL || window.location.origin;
-        const { data, error } = await supabase.auth.signUp({
+
+        const { error } = await supabase.auth.signInWithOtp({
           email,
-          password: password || "",
-          options: {
-            data: { full_name: cleanName, phone },
-            emailRedirectTo: `${redirectTo}/login`,
-          },
+          options: { shouldCreateUser: true },
         });
+
         if (error) {
           set({ loading: false, error: error.message });
           throw error;
         }
-        if (data.user) await hydrateFromSession(data.user.id, data.user.email || "", set);
-        set({ loading: false });
+
+        set({ loading: false, pendingEmail: email });
+      },
+
+      verifyEmailOtp: async (email, token, fullName, phone) => {
+        const cleanName = sanitizeText(fullName);
+        set({ loading: true, error: null });
+        const { data, error: verifyError } = await supabase.auth.verifyOtp({
+          email,
+          token,
+          type: "email",
+        });
+        if (verifyError) {
+          set({ loading: false, error: verifyError.message });
+          throw verifyError;
+        }
+        if (!data.user) {
+          set({ loading: false, error: "Verification failed" });
+          throw new Error("No user returned after OTP verification");
+        }
+        const { error: profileError } = await supabase.from("profiles").upsert(
+          { id: data.user.id, full_name: cleanName, phone },
+          { onConflict: "id" }
+        );
+        if (profileError) {
+          set({ loading: false, error: profileError.message });
+          throw profileError;
+        }
+        await hydrateFromSession(data.user.id, data.user.email || "", set);
+        set({ loading: false, pendingEmail: null });
       },
 
       logout: async () => {
@@ -91,7 +123,7 @@ export const useAuthStore = create<AuthState>()(
         set({ user: null });
       },
     }),
-    { name: "urbankicks-auth", partialize: () => ({}) }
+    { name: "urbankicks-auth", partialize: (s) => ({ pendingEmail: s.pendingEmail }) }
   )
 );
 

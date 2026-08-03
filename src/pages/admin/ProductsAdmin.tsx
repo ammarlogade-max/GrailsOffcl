@@ -38,7 +38,7 @@ export default function ProductsAdmin() {
         <div className="flex items-center gap-2 flex-1 max-w-md">
           <div className="relative flex-1">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products or SKU..." className="input pl-9" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products or SKU..." className="input input-icon-left" />
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -97,7 +97,7 @@ export default function ProductsAdmin() {
                 <td className="px-4 py-3 text-neutral-600">{categories.find((c) => c.id === p.categoryId)?.name}</td>
                 <td className="px-4 py-3 font-medium">{formatINR(p.price)}</td>
                 <td className="px-4 py-3">
-                  <span className={p.stock <= p.lowStockThreshold ? "#3e87fe" : ""}>{p.stock}</span>
+                  <span className={p.stock <= p.lowStockThreshold ? "text-amber-600 font-medium" : ""}>{p.stock}</span>
                 </td>
                 <td className="px-4 py-3">
                   <span className={`badge ${p.status === "published" ? "bg-green-100 text-green-700" : p.status === "draft" ? "bg-neutral-100 text-neutral-600" : "bg-rose-100 text-rose-600"}`}>

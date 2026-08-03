@@ -68,7 +68,16 @@ export default function CategoriesAdmin() {
             <p className="text-xs text-neutral-500 mt-2 line-clamp-2">{c.description}</p>
             <div className="flex gap-2 mt-3">
               <button onClick={() => openEdit(c)} className="btn btn-outline btn-sm flex-1"><Pencil size={12} /> Edit</button>
-              <button onClick={() => handleDelete(c.id)} aria-label={`Delete ${c.name}`} className="p-2 text-neutral-400 hover:text-rose-500"><Trash2 size={14} /></button>
+              <button
+                onClick={() => {
+                  if (!confirm(`Delete category \"${c.name}\"? This cannot be undone.`)) return;
+                  handleDelete(c.id);
+                }}
+                aria-label={`Delete ${c.name}`}
+                className="p-2 text-neutral-400 hover:text-rose-500"
+              >
+                <Trash2 size={14} />
+              </button>
             </div>
           </div>
         ))}

@@ -28,7 +28,7 @@ export default function CustomersAdmin() {
       <div className="flex items-center justify-between gap-3 mb-5 flex-wrap">
         <div className="relative max-w-sm flex-1">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search customers..." className="input pl-9" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search customers..." className="input input-icon-left" />
         </div>
         <button
           onClick={() =>
