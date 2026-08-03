@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Search, Heart, ShoppingBag, User, Menu, X, Package, MapPin, Star, LogOut } from "lucide-react";
 import { useCMSStore } from "../../store/cmsStore";
 import { useCartStore } from "../../store/cartStore";
@@ -19,6 +19,7 @@ export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
+  const location = useLocation();
 
   function submitSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -65,7 +66,19 @@ export default function Header() {
             </form>
 
             <div className="flex items-center gap-0.5 sm:gap-2 shrink-0">
-              <button className="md:hidden p-1.5 sm:p-2 text-neutral-700" onClick={() => navigate("/products")} aria-label="Search">
+              <button
+                className="md:hidden p-1.5 sm:p-2 text-neutral-700"
+                onClick={() => {
+                  if (location.pathname === "/products") {
+                    const params = new URLSearchParams(location.search);
+                    params.set("focus", "1");
+                    navigate(`${location.pathname}?${params.toString()}`, { replace: true });
+                  } else {
+                    navigate("/products");
+                  }
+                }}
+                aria-label="Search"
+              >
                 <Search size={20} />
               </button>
               <Link to="/wishlist" className="relative p-1.5 sm:p-2 text-neutral-700" aria-label="Wishlist">

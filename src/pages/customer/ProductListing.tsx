@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { SlidersHorizontal, X } from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useCatalogStore } from "../../store/catalogStore";
 import ProductGrid from "../../components/customer/ProductGrid";
 import ProductImage from "../../components/customer/ProductImage";
@@ -15,10 +15,13 @@ export default function ProductListing() {
   const [showFilters, setShowFilters] = useState(false);
 
   const categorySlug = searchParams.get("category");
-  const q = searchParams.get("q")?.toLowerCase();
+  const rawQuery = searchParams.get("q") ?? "";
+  const q = rawQuery.toLowerCase();
+  const focusSearch = searchParams.get("focus") === "1";
   const filter = searchParams.get("filter");
   const sort = searchParams.get("sort") || "relevance";
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [maxPrice, setMaxPrice] = useState(6000);
 
   const collection = slug ? collections.find((c) => c.slug === slug) : null;
@@ -43,6 +46,29 @@ export default function ProductListing() {
   else if (sort === "rating") list.sort((a, b) => b.avgRating - a.avgRating);
 
   const pageTitle = collection?.name || category?.name || (q ? `Search: "${q}"` : "All Products");
+  const [searchQuery, setSearchQuery] = useState(q || "");
+
+  useEffect(() => {
+    setSearchQuery(q || "");
+  }, [q]);
+
+  useEffect(() => {
+    if (!focusSearch) return;
+    searchInputRef.current?.focus();
+    setSearchParams((p) => {
+      p.delete("focus");
+      return p;
+    });
+  }, [focusSearch, setSearchParams]);
+
+  function submitSearch(e: React.FormEvent) {
+    e.preventDefault();
+    setSearchParams((p) => {
+      if (searchQuery.trim()) p.set("q", searchQuery.trim());
+      else p.delete("q");
+      return p;
+    });
+  }
 
   useSEO({
     title: pageTitle,
@@ -116,27 +142,40 @@ export default function ProductListing() {
           </div>
         </div>
       )}
-      <div className="flex items-end justify-between mb-6 flex-wrap gap-3">
-        <div>
-          {!collection?.bannerPhoto && <h1 className="text-display text-3xl sm:text-4xl">{pageTitle}</h1>}
-          <p className="text-sm text-neutral-500 mt-1">{list.length} products</p>
+      <div className="flex flex-col gap-4 md:gap-6 mb-6">
+        <div className="flex items-end justify-between gap-3 flex-wrap">
+          <div>
+            {!collection?.bannerPhoto && <h1 className="text-display text-3xl sm:text-4xl">{pageTitle}</h1>}
+            <p className="text-sm text-neutral-500 mt-1">{list.length} products</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setShowFilters(true)} className="btn btn-outline btn-sm lg:hidden">
+              <SlidersHorizontal size={14} /> Filters
+            </button>
+            <select
+              value={sort}
+              onChange={(e) => setSearchParams((p) => { p.set("sort", e.target.value); return p; })}
+              className="select !w-auto text-sm"
+            >
+              <option value="relevance">Relevance</option>
+              <option value="newest">Newest</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="rating">Top Rated</option>
+            </select>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setShowFilters(true)} className="btn btn-outline btn-sm lg:hidden">
-            <SlidersHorizontal size={14} /> Filters
-          </button>
-          <select
-            value={sort}
-            onChange={(e) => setSearchParams((p) => { p.set("sort", e.target.value); return p; })}
-            className="select !w-auto text-sm"
-          >
-            <option value="relevance">Relevance</option>
-            <option value="newest">Newest</option>
-            <option value="price_asc">Price: Low to High</option>
-            <option value="price_desc">Price: High to Low</option>
-            <option value="rating">Top Rated</option>
-          </select>
-        </div>
+
+        <form onSubmit={submitSearch} className="relative max-w-xl w-full">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+          <input
+            ref={searchInputRef}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search products, brands or styles"
+            className="input input-icon-left w-full !py-3 text-sm"
+          />
+        </form>
       </div>
 
       <div className="grid lg:grid-cols-[220px_1fr] gap-8">
