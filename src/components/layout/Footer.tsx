@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
 import { Share2, PlaySquare, MessageCircle } from "lucide-react";
 import { useCMSStore } from "../../store/cmsStore";
+import { createWhatsAppUrl } from "../../lib/whatsapp";
 
 export default function Footer() {
   const settings = useCMSStore((s) => s.settings);
   const footerGroups = useCMSStore((s) => s.footerGroups);
+  const whatsappUrl = createWhatsAppUrl(settings.whatsappNumber);
 
   return (
     <footer style={{ background: "var(--color-secondary)" }} className="text-neutral-300 mt-24">
@@ -20,10 +22,12 @@ export default function Footer() {
               <PlaySquare size={16} />
             </a>
             <a
-              href={`https://wa.me/${settings.whatsappNumber.replace(/\D/g, "")}`}
+              href={whatsappUrl ?? "#"}
               target="_blank"
               rel="noreferrer"
               className="p-2 bg-white/10 rounded-full hover:bg-white/20"
+              aria-disabled={!whatsappUrl}
+              onClick={(e) => { if (!whatsappUrl) e.preventDefault(); }}
             >
               <MessageCircle size={16} />
             </a>

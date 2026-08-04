@@ -8,6 +8,7 @@ import { useToastStore } from "../../store/toastStore";
 import { formatINR, formatDate, formatDateTime } from "../../lib/format";
 import { supabase } from "../../lib/supabase";
 import { useSEO } from "../../lib/useSEO";
+import { createWhatsAppUrl } from "../../lib/whatsapp";
 
 interface OrderConfirmation {
   id: string;
@@ -406,7 +407,14 @@ function OrderSuccessContent({ confirmation, settings, loadConfirmation }: { con
         <Link to={`/account/orders/${confirmation.id}`} className="btn btn-dark">
           <Package size={16} /> Track Order & Download Invoice
         </Link>
-        <a href={`https://wa.me/${settings.whatsappNumber.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="btn btn-outline">
+        <a
+          href={createWhatsAppUrl(settings.whatsappNumber) ?? "#"}
+          target="_blank"
+          rel="noreferrer"
+          className="btn btn-outline"
+          aria-disabled={!createWhatsAppUrl(settings.whatsappNumber)}
+          onClick={(e) => { if (!createWhatsAppUrl(settings.whatsappNumber)) e.preventDefault(); }}
+        >
           <MessageCircle size={16} /> Message Us on WhatsApp
         </a>
         <Link to="/products" className="btn btn-primary">Continue Shopping</Link>

@@ -14,6 +14,7 @@ import AdvancePaymentNotice from "../../components/ui/AdvancePaymentNotice";
 import ProductGrid from "../../components/customer/ProductGrid";
 import { formatDate, formatINR } from "../../lib/format";
 import { useSEO, SITE_URL } from "../../lib/useSEO";
+import { createWhatsAppUrl } from "../../lib/whatsapp";
 import { getVisibleProducts } from "../../lib/catalogVisibility";
 
 export default function ProductDetail() {
@@ -95,7 +96,10 @@ export default function ProductDetail() {
   const whatsappPhone = "918446088292";
   const currentProductUrl = product ? `${window.location.origin}/product/${product.slug}` : "";
   const whatsappUrl = product
-    ? `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(`I want to buy\n\nProduct: ${product.name}\n\nLink: ${currentProductUrl}`)}`
+    ? createWhatsAppUrl(
+        whatsappPhone,
+        `I want to buy\n\nProduct: ${product.name}\n\nLink: ${currentProductUrl}`,
+      ) ?? "#"
     : "#";
 
   const related = useMemo(() => {

@@ -4,6 +4,7 @@ import { Truck, ShieldCheck, RotateCcw, Wallet } from "lucide-react";
 import { useCMSStore } from "../../store/cmsStore";
 import { useCatalogStore } from "../../store/catalogStore";
 import { useReviewsStore } from "../../store/reviewsStore";
+import { createWhatsAppUrl } from "../../lib/whatsapp";
 import ProductGrid from "../../components/customer/ProductGrid";
 import CollectionSlider from "../../components/customer/CollectionSlider";
 import SectionHeader from "../../components/customer/SectionHeader";
@@ -38,6 +39,7 @@ export default function Home() {
   const pinnedReviews = allReviews.filter((r) => r.status === "approved" && r.pinned).slice(0, 6);
   const fallbackReviews = allReviews.filter((r) => r.status === "approved").slice(0, 6);
   const featuredReviews = pinnedReviews.length ? pinnedReviews : fallbackReviews;
+  const whatsappUrl = createWhatsAppUrl(settings.whatsappNumber);
 
   useSEO({
     title: settings.brandTagline,
@@ -138,10 +140,12 @@ export default function Home() {
           <h3 className="text-display text-white text-3xl sm:text-4xl">Never Miss A Drop</h3>
           <p className="text-neutral-400 mt-2 max-w-md mx-auto text-sm">Get early access to new arrivals and exclusive offers on WhatsApp.</p>
           <a
-            href={`https://wa.me/${settings.whatsappNumber.replace(/\D/g, "")}`}
+            href={whatsappUrl ?? "#"}
             target="_blank"
             rel="noreferrer"
             className="btn btn-primary btn-lg mt-5"
+            aria-disabled={!whatsappUrl}
+            onClick={(e) => { if (!whatsappUrl) e.preventDefault(); }}
           >
             Join on WhatsApp
           </a>
