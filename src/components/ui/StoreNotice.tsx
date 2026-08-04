@@ -7,8 +7,12 @@ export default function StoreNotice() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    setOpen(true);
-    setLoaded(true);
+    const timer = window.setTimeout(() => {
+      setOpen(true);
+      setLoaded(true);
+    }, 350);
+
+    return () => window.clearTimeout(timer);
   }, []);
 
   const close = () => {

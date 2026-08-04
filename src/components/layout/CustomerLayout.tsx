@@ -58,6 +58,7 @@ export default function CustomerLayout() {
   const subscribeWishlistRealtime = useWishlistStore((s) => s.subscribeRealtime);
   const cmsLoaded = useCMSStore((s) => s.loaded);
   const cmsError = useCMSStore((s) => s.error);
+  const whatsappNumber = useCMSStore((s) => s.settings.whatsappNumber);
   const catalogLoaded = useCatalogStore((s) => s.loaded);
 
   useEffect(() => {
@@ -91,6 +92,17 @@ export default function CustomerLayout() {
       <Footer />
       <StoreNotice />
       <Toaster />
+      <a
+        href={`https://wa.me/${whatsappNumber.replace(/\D/g, "")}`}
+        target="_blank"
+        rel="noreferrer noopener"
+        className="fixed right-4 bottom-4 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-xl shadow-black/15 transition-transform duration-200 hover:-translate-y-1"
+        aria-label="Chat on WhatsApp"
+      >
+        <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M20.5 3.5C18.26 1.26 15.2 0 11.88 0 5.35 0 0 5.34 0 11.88c0 2.09.55 4.13 1.6 5.92L0 24l6.36-1.64c1.74 1.01 3.71 1.53 5.72 1.53 6.53 0 11.87-5.34 11.87-11.87 0-3.21-1.26-6.22-3.65-8.34Zm-8.62 17.17c-1.73 0-3.43-.47-4.93-1.35l-.35-.2-3.77.97.98-3.68-.23-.38C2.02 13.41 1.5 12.01 1.5 10.5 1.5 6.16 5.5 2.83 9.99 2.83c2.65 0 5.14 1.03 7.01 2.9 1.86 1.87 2.89 4.36 2.89 7 0 4.49-3.35 8.49-7.42 8.73Zm4.31-6.62c-.14-.28-.52-.45-1.08-.79-.57-.35-1.51-.84-1.75-.94-.23-.11-.4-.17-.57.17-.17.35-.65.93-.8 1.12-.14.19-.29.21-.54.07-.25-.14-1.05-.39-2-1.24-.74-.66-1.24-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.24-.29.36-.44.12-.15.16-.25.25-.42.08-.17.04-.32-.02-.45-.07-.14-.57-1.37-.78-1.87-.2-.5-.42-.43-.57-.44-.15-.01-.33-.01-.51-.01-.18 0-.45.07-.69.32-.24.24-.91.88-.91 2.15 0 1.27.94 2.5 1.07 2.67.12.17 1.85 2.85 4.49 3.99 2.64 1.14 2.64.76 3.11.71.48-.05 1.56-.63 1.78-1.24.22-.61.22-1.13.15-1.24Z" fill="currentColor" />
+        </svg>
+      </a>
     </div>
   );
 }

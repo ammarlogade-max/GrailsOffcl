@@ -106,7 +106,7 @@ export default function Header() {
       </header>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-[9999] lg:hidden">
+        <div className="fixed inset-0 z-[9999] lg:hidden" role="presentation">
           <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
           <div data-testid="mobile-menu-panel" className="absolute inset-y-0 left-0 w-full max-w-[22rem] bg-white shadow-2xl flex flex-col animate-fade-up overflow-hidden z-[10000]" style={{ top: 0, left: 0 }}>
             <div className="flex items-center justify-between p-5 border-b border-neutral-200 shrink-0">

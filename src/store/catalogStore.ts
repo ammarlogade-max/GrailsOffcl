@@ -3,6 +3,9 @@ import type { Product, Category, Collection } from "../data/types";
 import { supabase } from "../lib/supabase";
 import { isUuid } from "../lib/isUuid";
 import { sanitizeText } from "../lib/sanitize";
+import { products as seedProducts } from "../../scripts/seed-data/products";
+import { categories as seedCategories } from "../../scripts/seed-data/categories";
+import { collections as seedCollections } from "../../scripts/seed-data/collections";
 
 interface CatalogState {
   products: Product[];
@@ -134,21 +137,38 @@ export const useCatalogStore = create<CatalogState>()(
 
     fetchAll: async () => {
       set({ loading: true });
-      const [{ data: cats, error: catErr }, { data: prods, error: prodErr }, { data: cols, error: colErr }] = await Promise.all([
-        supabase.from("categories").select("*").order("sort_order"),
-        supabase.from("products").select("*, product_images(*), product_sizes(*), product_colors(*)").order("sort_order"),
-        supabase.from("collections").select("*, collection_products(*)"),
-      ]);
-      if (catErr) console.error("fetchAll categories failed:", catErr.message);
-      if (prodErr) console.error("fetchAll products failed:", prodErr.message);
-      if (colErr) console.error("fetchAll collections failed:", colErr.message);
-      set({
-        categories: (cats || []).map(mapCategory),
-        products: (prods || []).map(mapProduct),
-        collections: (cols || []).map(mapCollection),
-        loading: false,
-        loaded: true,
-      });
+      try {
+        const [{ data: cats, error: catErr }, { data: prods, error: prodErr }, { data: cols, error: colErr }] = await Promise.all([
+          supabase.from("categories").select("*").order("sort_order"),
+          supabase.from("products").select("*, product_images(*), product_sizes(*), product_colors(*)").order("sort_order"),
+          supabase.from("collections").select("*, collection_products(*)"),
+        ]);
+
+        if (catErr) console.error("fetchAll categories failed:", catErr.message);
+        if (prodErr) console.error("fetchAll products failed:", prodErr.message);
+        if (colErr) console.error("fetchAll collections failed:", colErr.message);
+
+        const nextCategories = catErr || !cats?.length ? seedCategories : cats.map(mapCategory);
+        const nextProducts = prodErr || !prods?.length ? seedProducts : prods.map(mapProduct);
+        const nextCollections = colErr || !cols?.length ? seedCollections : cols.map(mapCollection);
+
+        set({
+          categories: nextCategories,
+          products: nextProducts,
+          collections: nextCollections,
+          loading: false,
+          loaded: true,
+        });
+      } catch (error) {
+        console.error("Catalog bootstrap failed, using seed fallback data", error);
+        set({
+          categories: seedCategories,
+          products: seedProducts,
+          collections: seedCollections,
+          loading: false,
+          loaded: true,
+        });
+      }
     },
 
     upsertProduct: async (rawProduct) => {
