@@ -16,7 +16,11 @@ export interface SEOOptions {
   index?: boolean;
 }
 
-const SITE_URL = "https://urbankicks.in";
+const configuredSiteUrl = import.meta.env.VITE_SITE_URL;
+const SITE_URL =
+  configuredSiteUrl && !configuredSiteUrl.includes("your-domain.com")
+    ? configuredSiteUrl.replace(/\/+$/, "")
+    : "https://www.grailsofficial.in";
 
 function setMeta(selector: string, attr: "content", value: string) {
   const el = document.querySelector(selector);
