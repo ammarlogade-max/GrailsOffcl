@@ -254,15 +254,16 @@ const defaultFooterGroups: FooterLinkGroup[] = [
     { label: "Sale", url: "/collections/festival-sale" },
   ]},
   { groupName: "Help", links: [
-    { label: "Returns & Exchange", url: "/account/orders" },
+    { label: "Cash On Delivery", url: "/cash-on-delivery" },
+    { label: "Returns And Exchange", url: "/returns" },
     { label: "FAQs", url: "/faq" },
-    { label: "Contact Us", url: "/" },
+    { label: "Contact Us", url: "/contact" },
   ]},
   { groupName: "Company", links: [
-    { label: "About Us", url: "/" },
-    { label: "Careers", url: "/" },
-    { label: "Privacy Policy", url: "/" },
-    { label: "Terms of Service", url: "/" },
+    { label: "About Us", url: "/about" },
+    { label: "Privacy Policy", url: "/privacy-policy" },
+    { label: "Terms And Conditions", url: "/terms" },
+    { label: "Shipping Policy", url: "/shipping-policy" },
   ]},
 ];
 

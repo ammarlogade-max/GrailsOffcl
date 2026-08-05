@@ -3,9 +3,62 @@ import { Share2, PlaySquare, MessageCircle } from "lucide-react";
 import { useCMSStore } from "../../store/cmsStore";
 import { createWhatsAppUrl } from "../../lib/whatsapp";
 
+const requiredFooterGroups = [
+  {
+    groupName: "Help",
+    links: [
+      { label: "Track Order", url: "/track" },
+      { label: "Cash On Delivery", url: "/cash-on-delivery" },
+      { label: "Returns And Exchange", url: "/returns" },
+      { label: "FAQs", url: "/faq" },
+      { label: "Contact Us", url: "/contact" },
+    ],
+  },
+  {
+    groupName: "Company",
+    links: [
+      { label: "About Us", url: "/about" },
+      { label: "Privacy Policy", url: "/privacy-policy" },
+      { label: "Terms And Conditions", url: "/terms" },
+      { label: "Shipping Policy", url: "/shipping-policy" },
+    ],
+  },
+];
+
+function normalizedFooterGroups(footerGroups: ReturnType<typeof useCMSStore.getState>["footerGroups"]) {
+  return footerGroups.map((group) => {
+    const required = requiredFooterGroups.find((g) => g.groupName.toLowerCase() === group.groupName.toLowerCase());
+    if (!required) return group;
+
+    const keepCmsLinks = group.links.filter((link) => {
+      const label = link.label.toLowerCase();
+      const url = link.url.toLowerCase();
+      return ![
+        "about",
+        "careers",
+        "cash",
+        "cod",
+        "contact",
+        "faq",
+        "privacy",
+        "return",
+        "shipping",
+        "terms",
+        "track",
+      ].some((term) => label.includes(term) || url.includes(term));
+    });
+
+    return {
+      ...group,
+      links: [...required.links, ...keepCmsLinks],
+    };
+  });
+}
+
 export default function Footer() {
   const settings = useCMSStore((s) => s.settings);
   const footerGroups = useCMSStore((s) => s.footerGroups);
+  const groups = normalizedFooterGroups(footerGroups);
   const whatsappUrl = createWhatsAppUrl(settings.whatsappNumber);
 
   return (
@@ -33,7 +86,7 @@ export default function Footer() {
             </a>
           </div>
         </div>
-        {footerGroups.map((g) => (
+        {groups.map((g) => (
           <div key={g.groupName}>
             <h4 className="font-label text-sm text-white mb-3 tracking-wider">{g.groupName}</h4>
             <ul className="space-y-2 text-sm">

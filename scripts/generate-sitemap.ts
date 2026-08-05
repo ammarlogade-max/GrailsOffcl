@@ -13,6 +13,7 @@ const PUBLIC_STATIC_PATHS = [
   "/products",
   "/about",
   "/contact",
+  "/cash-on-delivery",
   "/faq",
   "/returns",
   "/privacy-policy",

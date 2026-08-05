@@ -82,6 +82,8 @@ export default function App() {
           <Route path="/faq" element={<FAQPage />} />
           <Route path="/about" element={<StaticPage />} />
           <Route path="/contact" element={<StaticPage />} />
+          <Route path="/cash-on-delivery" element={<StaticPage />} />
+          <Route path="/cod" element={<StaticPage />} />
           <Route path="/returns" element={<StaticPage />} />
           <Route path="/privacy-policy" element={<StaticPage />} />
           <Route path="/terms" element={<StaticPage />} />
