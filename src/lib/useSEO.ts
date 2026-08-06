@@ -14,6 +14,8 @@ export interface SEOOptions {
   jsonLd?: object | object[];
   /** Set to false on pages that shouldn't be indexed (cart, checkout, account). */
   index?: boolean;
+  /** Set true to use `title` verbatim instead of appending ` | <brandName>`. */
+  exactTitle?: boolean;
 }
 
 const configuredSiteUrl = import.meta.env.VITE_SITE_URL;
@@ -43,10 +45,16 @@ export function useSEO(options: SEOOptions) {
   const settings = useCMSStore((s) => s.settings);
 
   useEffect(() => {
-    const title = options.title ? `${options.title} | ${settings.brandName}` : settings.seoDefaultTitle || settings.brandName;
+    const title = options.exactTitle
+      ? options.title
+      : options.title
+        ? `${options.title} | ${settings.brandName}`
+        : settings.seoDefaultTitle || settings.brandName;
     const description = options.description || settings.seoDefaultDescription;
     const image = options.image || settings.ogDefaultImage || "";
-    const url = SITE_URL + (options.path || "");
+    // Root path resolves to the bare site URL (no trailing slash) so the
+    // homepage canonical/og:url is exactly https://www.grailsofficial.in.
+    const url = options.path ? SITE_URL + (options.path === "/" ? "" : options.path) : SITE_URL;
 
     document.title = title;
     setMeta('meta[name="description"]', "content", description);
@@ -56,6 +64,8 @@ export function useSEO(options: SEOOptions) {
     setMeta('meta[property="og:image"]', "content", image);
     setMeta('meta[property="og:type"]', "content", options.type || "website");
     setMeta('meta[property="og:url"]', "content", url);
+    setMeta('meta[name="twitter:title"]', "content", title);
+    setMeta('meta[name="twitter:description"]', "content", description);
     setMeta('meta[name="robots"]', "content", options.index === false ? "noindex, nofollow" : "index, follow");
 
     const script = document.getElementById("jsonld-page");

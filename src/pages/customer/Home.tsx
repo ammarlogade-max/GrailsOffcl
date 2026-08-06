@@ -42,8 +42,10 @@ export default function Home() {
   const whatsappUrl = createWhatsAppUrl(settings.whatsappNumber);
 
   useSEO({
-    title: settings.brandTagline,
-    description: settings.seoDefaultDescription,
+    title: "Grail's Official | Premium Sneakers with Cash on Delivery",
+    exactTitle: true,
+    description:
+      "Discover premium quality UA sneakers at Grail's Official. Cash on Delivery available across India, fast shipping, premium quality, and unbeatable prices. Shop the latest sneaker collection today.",
     path: "/",
     jsonLd: {
       "@context": "https://schema.org",
