@@ -8,7 +8,6 @@ import CustomerLayout from "./components/layout/CustomerLayout";
 import AdminLayout from "./components/admin/AdminLayout";
 import AdminGuard from "./components/admin/AdminGuard";
 import RequirePermission from "./components/admin/RequirePermission";
-
 import Home from "./pages/customer/Home";
 import ProductListing from "./pages/customer/ProductListing";
 import ProductDetail from "./pages/customer/ProductDetail";
@@ -18,6 +17,8 @@ import OrderSuccess from "./pages/customer/OrderSuccess";
 import Wishlist from "./pages/customer/Wishlist";
 import Login from "./pages/customer/Login";
 import Register from "./pages/customer/Register";
+import ForgotPassword from "./pages/customer/ForgotPassword";
+import ResetPassword from "./pages/customer/ResetPassword";
 import Account from "./pages/customer/Account";
 import AccountOrders from "./pages/customer/AccountOrders";
 import AccountOrderDetail from "./pages/customer/AccountOrderDetail";
@@ -27,7 +28,6 @@ import AccountAddresses from "./pages/customer/AccountAddresses";
 import AccountReviews from "./pages/customer/AccountReviews";
 import TrackOrder from "./pages/customer/TrackOrder";
 import FAQPage from "./pages/customer/FAQPage";
-import StaticPage from "./pages/customer/StaticPage";
 import NotFound from "./pages/customer/NotFound";
 
 import AdminLogin from "./pages/admin/AdminLogin";
@@ -77,17 +77,11 @@ export default function App() {
           <Route path="/order-success/:orderId" element={<OrderSuccess />} />
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/register" element={<Register />} />
           <Route path="/track" element={<TrackOrder />} />
           <Route path="/faq" element={<FAQPage />} />
-          <Route path="/about" element={<StaticPage />} />
-          <Route path="/contact" element={<StaticPage />} />
-          <Route path="/cash-on-delivery" element={<StaticPage />} />
-          <Route path="/cod" element={<StaticPage />} />
-          <Route path="/returns" element={<StaticPage />} />
-          <Route path="/privacy-policy" element={<StaticPage />} />
-          <Route path="/terms" element={<StaticPage />} />
-          <Route path="/shipping-policy" element={<StaticPage />} />
           <Route path="/account" element={<Account />}>
             <Route index element={<AccountOrders />} />
             <Route path="orders" element={<AccountOrders />} />

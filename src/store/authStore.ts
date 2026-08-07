@@ -21,10 +21,10 @@ interface AuthState {
   /** Call once at app startup (see src/lib/useAuthInit.ts) to restore/subscribe to the real Supabase session. */
   init: () => Promise<void>;
   login: (email: string, password?: string) => Promise<void>;
-  /** Sends OTP to email for account creation (passwordless). */
-  register: (fullName: string, email: string, phone: string) => Promise<void>;
-  /** Verifies OTP and creates account + profile. */
-  verifyEmailOtp: (email: string, token: string, fullName: string, phone: string) => Promise<void>;
+  /** Creates an account with email/password, then sends OTP for email verification. */
+  register: (fullName: string, email: string, phone: string, password: string) => Promise<void>;
+  /** Verifies OTP and signs in the newly created account. */
+  verifyEmailOtp: (email: string, token: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -66,9 +66,8 @@ export const useAuthStore = create<AuthState>()(
         set({ loading: false });
       },
 
-      register: async (fullName, email, phone) => {
-        void sanitizeText(fullName);
-        void phone;
+      register: async (fullName, email, phone, password) => {
+        const cleanName = sanitizeText(fullName);
         set({ loading: true, error: null });
         try {
           await enforceRateLimit(`register:${email.toLowerCase()}`, 5, 600);
@@ -77,44 +76,62 @@ export const useAuthStore = create<AuthState>()(
           throw err;
         }
 
-        const { error } = await supabase.auth.signInWithOtp({
+        const { error: signUpError } = await supabase.auth.signUp({
           email,
-          options: { shouldCreateUser: true },
+          password,
+          options: {
+            data: {
+              full_name: cleanName,
+              phone,
+            },
+          },
+        });
+
+        if (signUpError) {
+          set({ loading: false, error: signUpError.message });
+          throw signUpError;
+        }
+
+        const { error: otpError } = await supabase.auth.signInWithOtp({
+          email,
+          options: {
+            shouldCreateUser: false,
+          },
+        });
+
+        if (otpError) {
+          set({ loading: false, error: otpError.message });
+          throw otpError;
+        }
+
+        set({ loading: false, pendingEmail: email });
+      },
+
+      verifyEmailOtp: async (email, token) => {
+        set({ loading: true, error: null });
+
+        const { data, error } = await supabase.auth.verifyOtp({
+          email,
+          token,
+          type: "email",
         });
 
         if (error) {
           set({ loading: false, error: error.message });
           throw error;
         }
+        if (!data?.session) {
+          set({ loading: false, error: "OTP verification failed" });
+          throw new Error("OTP verification failed");
+        }
 
-        set({ loading: false, pendingEmail: email });
-      },
+        const { data: userData, error: userError } = await supabase.auth.getUser();
+        if (userError || !userData.user) {
+          set({ loading: false, error: userError?.message || "Verification failed" });
+          throw userError || new Error("Verification failed");
+        }
 
-      verifyEmailOtp: async (email, token, fullName, phone) => {
-        const cleanName = sanitizeText(fullName);
-        set({ loading: true, error: null });
-        const { data, error: verifyError } = await supabase.auth.verifyOtp({
-          email,
-          token,
-          type: "email",
-        });
-        if (verifyError) {
-          set({ loading: false, error: verifyError.message });
-          throw verifyError;
-        }
-        if (!data.user) {
-          set({ loading: false, error: "Verification failed" });
-          throw new Error("No user returned after OTP verification");
-        }
-        const { error: profileError } = await supabase.from("profiles").upsert(
-          { id: data.user.id, full_name: cleanName, phone },
-          { onConflict: "id" }
-        );
-        if (profileError) {
-          set({ loading: false, error: profileError.message });
-          throw profileError;
-        }
-        await hydrateFromSession(data.user.id, data.user.email || "", set);
+        await hydrateFromSession(userData.user.id, userData.user.email || email, set);
         set({ loading: false, pendingEmail: null });
       },
 

@@ -14,19 +14,19 @@ export default function Register() {
   const navigate = useNavigate();
   const showToast = useToastStore((s) => s.show);
   const [step, setStep] = useState<"form" | "verify">(pendingEmail ? "verify" : "form");
-  const [form, setForm] = useState({ fullName: "", email: pendingEmail || "", phone: "" });
+  const [form, setForm] = useState({ fullName: "", email: pendingEmail || "", phone: "", password: "" });
   const [otp, setOtp] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   async function submitForm(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.fullName || !form.email || !form.phone) {
+    if (!form.fullName || !form.email || !form.phone || !form.password) {
       showToast("Please fill all fields", "error");
       return;
     }
     setSubmitting(true);
     try {
-      await register(form.fullName, form.email, form.phone);
+      await register(form.fullName, form.email, form.phone, form.password);
       setStep("verify");
       showToast("Verification code sent to your email", "success");
     } catch (err) {
@@ -38,13 +38,13 @@ export default function Register() {
 
   async function submitOtp(e: React.FormEvent) {
     e.preventDefault();
-    if (!otp || otp.length < 6 || !form.fullName || !form.email || !form.phone) {
+    if (!otp || otp.length < 6) {
       showToast("Please enter the verification code", "error");
       return;
     }
     setSubmitting(true);
     try {
-      await verifyEmailOtp(form.email, otp, form.fullName, form.phone);
+      await verifyEmailOtp(form.email, otp);
       showToast("Account created successfully", "success");
       navigate("/");
     } catch (err) {
@@ -72,6 +72,17 @@ export default function Register() {
           <div>
             <label className="field-label">Phone Number</label>
             <input required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="input" />
+          </div>
+          <div>
+            <label className="field-label">Password</label>
+            <input
+              required
+              type="password"
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              className="input"
+              placeholder="Create a password"
+            />
           </div>
           <button disabled={submitting} className="btn btn-primary w-full">{submitting ? "Sending verification email..." : "Create Account"}</button>
         </form>

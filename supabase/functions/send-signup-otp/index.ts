@@ -63,71 +63,39 @@ Deno.serve(async (req) => {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const password = randomPassword();
 
-    const { data: linkData, error: linkError } = await supabase.auth.admin.generateLink({
-      type: "signup",
+    const { data: otpData, error: otpError } = await supabase.auth.signInWithOtp({
       email: normalizedEmail,
-      password,
-      user_metadata: { full_name: fullName, phone },
+      options: {
+        shouldCreateUser: true,
+        data: {
+          full_name: fullName,
+          phone,
+        },
+      },
     });
 
-    if (linkError) {
-      console.error("generateLink failed", linkError);
-      const message = linkError.message || "Failed to generate signup OTP";
+    if (otpError) {
+      console.error("signInWithOtp failed", otpError);
+      const message = otpError.message || "Failed to send signup OTP";
       if (message.toLowerCase().includes("already registered") || message.toLowerCase().includes("user already exists")) {
         return jsonResponse({ error: "Email already registered. Please log in instead." }, 400);
       }
       return jsonResponse(
         {
           error: message,
-          status: linkError.status ?? null,
-          details: linkError.details ?? null,
-          hint: linkError.hint ?? null,
-          raw: linkError.raw ?? null,
+          status: otpError.status ?? null,
+          details: otpError.details ?? null,
+          hint: otpError.hint ?? null,
+          raw: otpError.raw ?? null,
         },
         500
       );
     }
 
-    const otp = linkData?.properties?.email_otp ?? linkData?.email_otp;
-    if (!otp) {
-      console.error("generateLink returned no email_otp", { linkData });
-      return jsonResponse(
-        {
-          error: "Failed to generate signup OTP",
-          linkData,
-        },
-        500
-      );
-    }
-
-    const { data: template } = await supabase
-      .from("email_templates")
-      .select("subject, body")
-      .eq("key", "otp")
-      .single();
-
-    const subject = template?.subject || "Your Grail's Official sign-in code";
-    const body = (template?.body || "Your code: {{otp_code}}.").replace(
-      "{{otp_code}}",
-      otp
-    );
-
-    const { error: emailError } = await supabase.auth.admin.sendRawEmail({
-      to: normalizedEmail,
-      html: `
-        <h2>${subject}</h2>
-        <p>${body}</p>
-        <p style="color: #888; font-size: 12px; margin-top: 20px;">
-          If you didn't sign up for Grail's Official, you can ignore this email.
-        </p>
-      `,
-    });
-
-    if (emailError) {
-      console.error("Email send failed:", emailError);
-      return jsonResponse({ error: "Unable to send verification email" }, 500);
+    if (!otpData) {
+      console.error("signInWithOtp returned no data", { normalizedEmail, otpData });
+      return jsonResponse({ error: "Failed to send signup OTP" }, 500);
     }
 
     return jsonResponse({ ok: true, email: normalizedEmail });
