@@ -78,7 +78,7 @@ export default function CustomerLayout() {
         window.location.replace(target);
       }
     }
-  }, [location.pathname]);
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     if (userId) fetchWishlist();

@@ -21,6 +21,12 @@ export default function ResetPassword() {
 
   useEffect(() => {
     async function init() {
+      const { data: currentSession } = await supabase.auth.getSession();
+      if (currentSession?.session) {
+        setReady(true);
+        return;
+      }
+
       const params = Object.fromEntries(new URLSearchParams(window.location.search));
       const hashParams = parseHashParams();
       const all = { ...params, ...hashParams } as Record<string, string>;
