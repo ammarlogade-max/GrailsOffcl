@@ -14,19 +14,25 @@ export default function AuthCallback() {
       try {
         const params = new URLSearchParams(location.search);
         const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+        const code = params.get("code") || hash.get("code");
 
         if (params.get("error") || hash.get("error")) {
           const rawError = params.get("error_description") || hash.get("error_description") || "Google sign in failed.";
           throw new Error(decodeURIComponent(rawError.replace(/\+/g, " ")));
         }
 
-        const { data, error } = await supabase.auth.getSession();
-        if (error) throw error;
+        if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) throw error;
+        }
+
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
 
         if (data.session) {
           setMessage("Signed in successfully. Redirecting...");
           showToast("Welcome!", "success");
-          navigate("/account", { replace: true });
+          navigate("/", { replace: true });
           return;
         }
 
