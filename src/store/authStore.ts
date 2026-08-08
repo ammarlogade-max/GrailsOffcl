@@ -258,12 +258,23 @@ export const useAdminAuthStore = create<AdminAuthState>()(
 );
 
 async function hydrateStaff(userId: string, set: (partial: Partial<AdminAuthState>) => void, logLogin = false) {
-  const { data: staff, error } = await supabase.from("staff_members").select("name, email, role_id, active").eq("id", userId).single();
-  if (error || !staff || !staff.active) {
-    await supabase.auth.signOut();
-    set({ isAdmin: false, adminUser: null, error: "This account does not have admin access." });
+  const { data: staff, error } = await supabase
+    .from("staff_members")
+    .select("name, email, role_id, active")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (error) {
+    console.warn("staff_members lookup failed during admin hydration:", error.message);
+    set({ isAdmin: false, adminUser: null, error: null });
     return;
   }
+
+  if (!staff || !staff.active) {
+    set({ isAdmin: false, adminUser: null, error: null });
+    return;
+  }
+
   set({ isAdmin: true, adminUser: { name: staff.name, email: staff.email, roleId: staff.role_id }, error: null });
   if (logLogin) {
     supabase.rpc("log_admin_login", { p_email: staff.email, p_role: staff.role_id }).then(({ error: logErr }) => {
