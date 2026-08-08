@@ -10,11 +10,10 @@ export default function Register() {
 
   const register = useAuthStore((s) => s.register);
   const verifyEmailOtp = useAuthStore((s) => s.verifyEmailOtp);
-  const pendingEmail = useAuthStore((s) => s.pendingEmail);
   const navigate = useNavigate();
   const showToast = useToastStore((s) => s.show);
-  const [step, setStep] = useState<"form" | "verify">(pendingEmail ? "verify" : "form");
-  const [form, setForm] = useState({ fullName: "", email: pendingEmail || "", phone: "", password: "" });
+  const [step, setStep] = useState<"form" | "verify">("form");
+  const [form, setForm] = useState({ fullName: "", email: "", phone: "", password: "" });
   const [otp, setOtp] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
