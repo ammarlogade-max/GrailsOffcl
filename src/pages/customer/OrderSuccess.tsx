@@ -28,6 +28,7 @@ interface OrderConfirmation {
   attemptCount: number;
   contactVerifiedAt: string | null;
   contactVerifiedEmail: string | null;
+  guestPhone: string | null;
   latestProof: { id: string; status: string; adminNote: string | null; createdAt: string } | null;
 }
 
@@ -41,6 +42,7 @@ function mapConfirmation(row: any): OrderConfirmation {
     paymentStatus: row.payment_status,
     paymentDueAt: row.payment_due_at,
     guestEmail: row.guest_email,
+    guestPhone: row.guest_phone,
     total: row.total,
     shippingName: row.shipping_name,
     shippingLine1: row.shipping_line1,
@@ -334,7 +336,8 @@ function OrderSuccessContent({ confirmation, settings, loadConfirmation }: { con
   const isPendingAwaitingUpload = isPendingPayment && !hasPendingProof;
   const isProofSubmitted = isPendingPayment && hasPendingProof;
   const isPaymentIncomplete = confirmation.paymentStatus !== "paid" && confirmation.status !== "cancelled";
-  const needsContactOtp = isPaymentIncomplete && !confirmation.contactVerifiedAt;
+  const isGuestOrder = confirmation.guestEmail !== null || confirmation.guestPhone !== null;
+  const needsContactOtp = isPaymentIncomplete && !confirmation.contactVerifiedAt && isGuestOrder;
   const [otpVerified, setOtpVerified] = useState(() => Boolean(confirmation.contactVerifiedAt || sessionStorage.getItem(storageKey)));
 
   useEffect(() => {

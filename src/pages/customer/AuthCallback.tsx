@@ -46,7 +46,8 @@ export default function AuthCallback() {
         if (data.session) {
           setMessage("Signed in successfully. Redirecting...");
           showToast("Welcome!", "success");
-          navigate("/", { replace: true });
+          const from = params.get("from") || hash.get("from");
+          navigate(from || "/", { replace: true });
           return;
         }
 
