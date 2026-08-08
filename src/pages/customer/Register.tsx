@@ -36,11 +36,11 @@ export default function Register() {
         type="button"
         disabled={googleLoading}
         onClick={continueWithGoogle}
-        className="w-full rounded-[9999px] border border-neutral-300 bg-[#f5f5f5] px-5 py-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60"
+        className="mx-auto w-full max-w-[520px] rounded-[9999px] border border-neutral-300 bg-[#f5f5f5] px-4 py-2.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60"
       >
-        <span className="flex items-center justify-center gap-3 text-base font-medium text-neutral-900">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-neutral-200">
-            <svg viewBox="0 0 48 48" aria-hidden="true" className="h-7 w-7">
+        <span className="flex items-center justify-center gap-3 text-[15px] font-medium text-neutral-900">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-neutral-200">
+            <svg viewBox="0 0 48 48" aria-hidden="true" className="h-6 w-6">
               <path fill="#EA4335" d="M24 9.5c3.54 0 6.73 1.22 9.24 3.62l6.85-6.85C35.95 2.93 30.44 0 24 0 14.62 0 6.52 5.38 2.56 13.22l7.98 6.19C12.4 14.59 17.69 9.5 24 9.5Z"/>
               <path fill="#4285F4" d="M46.5 24.55c0-1.7-.15-3.33-.43-4.9H24v9.26h12.7c-.55 2.97-2.22 5.49-4.74 7.18l7.69 5.97C43.75 37.34 46.5 31.55 46.5 24.55Z"/>
               <path fill="#FBBC05" d="M32.96 36.98c-2.08 1.4-4.72 2.22-8.96 2.22-6.31 0-11.6-4.09-13.5-9.58l-7.97 6.18C5.14 42.63 13.95 48 24 48c7.1 0 13.06-2.34 17.4-6.35l-8.44-4.67Z"/>
@@ -103,7 +103,7 @@ export default function Register() {
             <span className="bg-white px-4 text-xs font-medium uppercase tracking-[0.28em] text-neutral-500">or</span>
           </div>
         </div>
-        <p className="mb-3 text-center text-2xl font-medium tracking-tight text-neutral-900">Continue with Google</p>
+        <p className="mb-3 text-center text-[2rem] font-medium tracking-tight text-neutral-900">Continue with Google</p>
         <GoogleAuthButton label="Sign up with Google" />
       </div>
       
