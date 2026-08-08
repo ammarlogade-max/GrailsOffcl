@@ -21,6 +21,7 @@ interface AuthState {
   /** Call once at app startup (see src/lib/useAuthInit.ts) to restore/subscribe to the real Supabase session. */
   init: () => Promise<void>;
   login: (email: string, password?: string) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
   /** Creates an account with email/password, then sends OTP for email verification. */
   register: (fullName: string, email: string, phone: string, password: string) => Promise<void>;
   /** Verifies OTP and signs in the newly created account. */
@@ -64,6 +65,25 @@ export const useAuthStore = create<AuthState>()(
         }
         if (data.user) await hydrateFromSession(data.user.id, data.user.email || "", set);
         set({ loading: false });
+      },
+
+      signInWithGoogle: async () => {
+        set({ loading: true, error: null });
+        try {
+          const baseUrl = (import.meta.env.VITE_SITE_URL || (typeof window !== "undefined" ? window.location.origin : "https://www.grailsofficial.in")).replace(/\/$/, "");
+          const redirectTo = `${baseUrl}/auth/callback`;
+          const { error } = await supabase.auth.signInWithOAuth({
+            provider: "google",
+            options: { redirectTo },
+          });
+          if (error) {
+            set({ loading: false, error: error.message });
+            throw error;
+          }
+        } catch (err) {
+          set({ loading: false, error: err instanceof Error ? err.message : "Google sign in failed" });
+          throw err;
+        }
       },
 
       register: async (fullName, email, phone, password) => {

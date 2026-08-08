@@ -67,9 +67,15 @@ export default function CustomerLayout() {
   }, [location.pathname]);
 
   useEffect(() => {
+    if (location.pathname === "/auth/callback") return;
+
     const hash = window.location.hash;
     const params = new URLSearchParams(window.location.search);
-    if (hash.includes("access_token") || (params.get("token") && params.get("email"))) {
+    if (
+      hash.includes("access_token") ||
+      hash.includes("error=") ||
+      (params.get("token") && params.get("email"))
+    ) {
       const hashParams = new URLSearchParams(hash.replace(/^#/, ""));
       const search = hashParams.toString();
       const query = params.toString();

@@ -17,6 +17,7 @@ import OrderSuccess from "./pages/customer/OrderSuccess";
 import Wishlist from "./pages/customer/Wishlist";
 import Login from "./pages/customer/Login";
 import Register from "./pages/customer/Register";
+import AuthCallback from "./pages/customer/AuthCallback";
 import ForgotPassword from "./pages/customer/ForgotPassword";
 import ResetPassword from "./pages/customer/ResetPassword";
 import Account from "./pages/customer/Account";
@@ -77,6 +78,7 @@ export default function App() {
           <Route path="/order-success/:orderId" element={<OrderSuccess />} />
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/register" element={<Register />} />
