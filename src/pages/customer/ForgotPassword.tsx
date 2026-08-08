@@ -16,7 +16,7 @@ export default function ForgotPassword() {
     if (!email) return showToast("Enter your email", "error");
     setLoading(true);
     try {
-      const site = (import.meta as any).env?.VITE_SITE_URL || window.location.origin;
+      const site = window.location.origin || (import.meta as any).env?.VITE_SITE_URL;
       const redirectTo = `${site.replace(/\/$/, "")}/reset-password`;
       const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
       if (error) throw error;

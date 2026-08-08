@@ -67,6 +67,20 @@ export default function CustomerLayout() {
   }, [location.pathname]);
 
   useEffect(() => {
+    const hash = window.location.hash;
+    const params = new URLSearchParams(window.location.search);
+    if (hash.includes("access_token") || (params.get("token") && params.get("email"))) {
+      const hashParams = new URLSearchParams(hash.replace(/^#/, ""));
+      const search = hashParams.toString();
+      const query = params.toString();
+      const target = "/reset-password" + (search ? `#${search}` : query ? `?${query}` : "");
+      if (location.pathname !== "/reset-password") {
+        window.location.replace(target);
+      }
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
     if (userId) fetchWishlist();
   }, [userId, fetchWishlist]);
 
