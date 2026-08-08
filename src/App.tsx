@@ -18,8 +18,6 @@ import Wishlist from "./pages/customer/Wishlist";
 import Login from "./pages/customer/Login";
 import Register from "./pages/customer/Register";
 import AuthCallback from "./pages/customer/AuthCallback";
-import ForgotPassword from "./pages/customer/ForgotPassword";
-import ResetPassword from "./pages/customer/ResetPassword";
 import Account from "./pages/customer/Account";
 import AccountOrders from "./pages/customer/AccountOrders";
 import AccountOrderDetail from "./pages/customer/AccountOrderDetail";
@@ -79,8 +77,6 @@ export default function App() {
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/login" element={<Login />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/register" element={<Register />} />
           <Route path="/track" element={<TrackOrder />} />
           <Route path="/faq" element={<FAQPage />} />

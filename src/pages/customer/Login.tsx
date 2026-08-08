@@ -99,9 +99,6 @@ export default function Login() {
             <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
             <input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="input input-icon-left" placeholder="Your password" />
           </div>
-          <div className="text-right mt-2">
-            <a href="/forgot-password" className="text-sm text-[var(--color-primary)]">Forgot password?</a>
-          </div>
         </div>
         <button disabled={submitting} className="btn btn-primary w-full">{submitting ? "Signing in..." : "Login"}</button>
       </form>
