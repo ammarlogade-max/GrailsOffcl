@@ -52,6 +52,7 @@ begin
     'shipping_state', v_order.shipping_state,
     'shipping_pincode', v_order.shipping_pincode,
     'created_at', v_order.created_at,
+    'customer_id', v_order.customer_id,
     'attempt_count', v_attempt_count,
     'contact_verified_at', v_verification.verified_at,
     'contact_verified_email', v_verification.contact_email,
