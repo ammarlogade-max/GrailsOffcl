@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { CheckCircle2, Package, MessageCircle, Clock, XCircle, Upload, RefreshCw, ShieldAlert, Mail, KeyRound, Send, Loader2 } from "lucide-react";
+import { CheckCircle2, Package, MessageCircle, Clock, XCircle, Upload, RefreshCw, ShieldAlert } from "lucide-react";
 import QRCode from "qrcode";
 import { useCMSStore } from "../../store/cmsStore";
 import { useAuthStore } from "../../store/authStore";
