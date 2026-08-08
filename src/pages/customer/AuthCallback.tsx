@@ -15,6 +15,8 @@ export default function AuthCallback() {
         const params = new URLSearchParams(location.search);
         const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
         const code = params.get("code") || hash.get("code");
+        const accessToken = params.get("access_token") || hash.get("access_token");
+        const refreshToken = params.get("refresh_token") || hash.get("refresh_token");
 
         if (params.get("error") || hash.get("error")) {
           const rawError = params.get("error_description") || hash.get("error_description") || "Google sign in failed.";
@@ -24,6 +26,18 @@ export default function AuthCallback() {
         if (code) {
           const { error } = await supabase.auth.exchangeCodeForSession(code);
           if (error) throw error;
+        } else if (accessToken && refreshToken) {
+          const { error } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          if (error) throw error;
+        } else {
+          const { data, error: sessionError } = await supabase.auth.getSession();
+          if (sessionError) throw sessionError;
+          if (!data.session) {
+            throw new Error("Authentication session was not returned by Supabase.");
+          }
         }
 
         const { data, error: sessionError } = await supabase.auth.getSession();
