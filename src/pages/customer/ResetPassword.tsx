@@ -55,13 +55,17 @@ export default function ResetPassword() {
       // If the link contains access_token + refresh_token, set session directly
       if (all.access_token) {
         try {
-          const { data, error } = await supabase.auth.setSession({ access_token: all.access_token, refresh_token: all.refresh_token });
+          const { data, error } = await supabase.auth.setSession({
+            access_token: all.access_token,
+            refresh_token: all.refresh_token || "",
+          });
           if (error) throw error;
           if (!data?.session) {
             throw new Error("Session could not be established from access token.");
           }
-          const { data: sessionData } = await supabase.auth.getSession();
-          if (!sessionData?.session) {
+
+          const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+          if (sessionError || !sessionData?.session) {
             throw new Error("Auth session missing after setting session.");
           }
           setReady(true);
@@ -80,20 +84,28 @@ export default function ResetPassword() {
         try {
           const { data, error } = await supabase.auth.verifyOtp({ email: all.email, token: all.token, type: "recovery" });
           if (error) throw error;
-          if (data?.session) {
-            const { error: setError, data: setData } = await supabase.auth.setSession(data.session);
-            if (setError) throw setError;
-            if (!setData?.session) {
-              throw new Error("Session could not be established from recovery token.");
-            }
-            const { data: sessionData } = await supabase.auth.getSession();
-            if (!sessionData?.session) {
-              throw new Error("Auth session missing after verifying reset token.");
-            }
-            setReady(true);
-            return;
+
+          const recoveredSession = data?.session;
+          if (!recoveredSession) {
+            throw new Error("Recovery token did not return a valid session.");
           }
-          throw new Error("Recovery token did not return a valid session.");
+
+          const { data: setData, error: setError } = await supabase.auth.setSession({
+            access_token: recoveredSession.access_token,
+            refresh_token: recoveredSession.refresh_token,
+          });
+          if (setError) throw setError;
+          if (!setData?.session) {
+            throw new Error("Session could not be established from recovery token.");
+          }
+
+          const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+          if (sessionError || !sessionData?.session) {
+            throw new Error("Auth session missing after verifying reset token.");
+          }
+
+          setReady(true);
+          return;
         } catch (err) {
           console.error(err);
           const message = err instanceof Error ? err.message : "Could not validate reset token. Request a new reset email.";
