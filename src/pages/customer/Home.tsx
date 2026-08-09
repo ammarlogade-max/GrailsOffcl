@@ -68,7 +68,7 @@ export default function Home() {
       {/* TRUST STRIP */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 -mt-1 py-6 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
         {[
-          { icon: Truck, label: `Free shipping above ${settings.currencySymbol}${settings.freeShippingThreshold}` },
+          { icon: Truck, label: "Fast nationwide shipping" },
           { icon: Wallet, label: settings.codAvailable ? "Cash on Delivery available" : "Secure online payments" },
           { icon: RotateCcw, label: "7-day easy returns" },
           { icon: ShieldCheck, label: "Premium quality checked" },

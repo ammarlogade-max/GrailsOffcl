@@ -10,7 +10,7 @@
 --
 -- Rules:
 --   - A customer can cancel their own order only while it's still
---     pre-shipment (pending/confirmed/processing).
+--     pre-shipment and before it reaches the packed stage (pending/confirmed/processing).
 --   - Staff with orders.update_status can cancel from any non-terminal
 --     status (operational override — e.g. an order that's already been
 --     handed to a courier but needs to be pulled back).
@@ -49,7 +49,7 @@ begin
   end if;
 
   if v_is_owner and not v_is_staff and v_order.status not in ('pending', 'confirmed', 'processing') then
-    raise exception 'This order has already shipped — contact support to cancel it';
+    raise exception 'This order has already progressed beyond the cancellable window — contact support to request assistance';
   end if;
 
   -- Restock every line item and roll back total_sold, mirroring place_order()'s decrement.

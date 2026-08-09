@@ -27,6 +27,7 @@ import AccountAddresses from "./pages/customer/AccountAddresses";
 import AccountReviews from "./pages/customer/AccountReviews";
 import TrackOrder from "./pages/customer/TrackOrder";
 import FAQPage from "./pages/customer/FAQPage";
+import StaticPage from "./pages/customer/StaticPage";
 import NotFound from "./pages/customer/NotFound";
 
 import AdminLogin from "./pages/admin/AdminLogin";
@@ -80,6 +81,14 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/track" element={<TrackOrder />} />
           <Route path="/faq" element={<FAQPage />} />
+          <Route path="/about" element={<StaticPage />} />
+          <Route path="/contact" element={<StaticPage />} />
+          <Route path="/cash-on-delivery" element={<StaticPage />} />
+          <Route path="/cod" element={<StaticPage />} />
+          <Route path="/returns" element={<StaticPage />} />
+          <Route path="/privacy-policy" element={<StaticPage />} />
+          <Route path="/terms" element={<StaticPage />} />
+          <Route path="/shipping-policy" element={<StaticPage />} />
           <Route path="/account" element={<Account />}>
             <Route index element={<AccountOrders />} />
             <Route path="orders" element={<AccountOrders />} />

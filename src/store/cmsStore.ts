@@ -188,7 +188,7 @@ const defaultSettings: StoreSettings = {
   googleTagManagerId: "",
   googleSearchConsoleCode: "",
   seoDefaultTitle: "Grail's Official — Premium UA Sneakers",
-  seoDefaultDescription: "Shop premium UA sneakers online. COD available, free shipping above ₹999, 7-day returns. India's trusted sneaker store.",
+  seoDefaultDescription: "Shop premium UA sneakers online. COD available, reliable shipping, 7-day returns. India's trusted sneaker store.",
   seoDefaultKeywords: "UA sneakers, sneakers india, cod sneakers, premium UA shoes",
   seoTitleTemplate: "%s | Grail's Official",
   ogDefaultImage: "",
@@ -239,7 +239,7 @@ const defaultSections: HomepageSection[] = [
 ];
 
 const defaultAnnouncement: AnnouncementBar = {
-  text: "FREE DELIVERY ABOVE ₹999 · COD AVAILABLE · NEW ARRIVALS WEEKLY · 7-DAY EASY RETURNS",
+  text: "COD AVAILABLE · NEW ARRIVALS WEEKLY · 7-DAY EASY RETURNS",
   bgColor: "#0a0a0a",
   textColor: "#ffffff",
   scrollSpeed: 30,
