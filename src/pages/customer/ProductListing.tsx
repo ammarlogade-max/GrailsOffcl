@@ -105,9 +105,14 @@ export default function ProductListing() {
             <button
               key={c.id}
               onClick={() => setSearchParams((p) => { p.set("category", c.slug); return p; })}
-              className={`block ${categorySlug === c.slug ? "text-[var(--color-primary)] font-medium" : "text-neutral-600"}`}
+              className={`flex items-center gap-2 ${categorySlug === c.slug ? "text-[var(--color-primary)] font-medium" : "text-neutral-600"}`}
             >
-              {c.icon} {c.name}
+              {/https?:\/\//i.test(c.icon) ? (
+                <img src={c.icon} alt={`${c.name} icon`} className="w-5 h-5 rounded object-cover" />
+              ) : (
+                <span>{c.icon || "👟"}</span>
+              )}
+              <span>{c.name}</span>
             </button>
           ))}
         </div>

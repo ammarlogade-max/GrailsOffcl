@@ -132,7 +132,11 @@ export default function Header() {
                         onClick={() => setMobileOpen(false)}
                         className="flex items-center gap-2 py-3 font-label text-base border-b border-neutral-100 text-neutral-900"
                       >
-                        <span aria-hidden="true">{c.icon}</span>
+                        {/^https?:\/\//i.test(c.icon) ? (
+                          <img src={c.icon} alt={`${c.name} icon`} className="w-6 h-6 rounded object-cover" />
+                        ) : (
+                          <span aria-hidden="true">{c.icon || "👟"}</span>
+                        )}
                         <span>{c.name}</span>
                       </Link>
                     ))

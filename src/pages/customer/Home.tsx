@@ -88,8 +88,12 @@ export default function Home() {
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
           {categories.filter((c) => c.active).map((c) => (
             <Link key={c.id} to={`/products?category=${c.slug}`} className="flex flex-col items-center gap-2 group">
-              <div className="w-full aspect-square rounded-xl bg-neutral-100 flex items-center justify-center text-3xl group-hover:bg-[var(--color-primary)]/10 transition-colors border border-neutral-200">
-                {c.icon}
+              <div className="w-full aspect-square rounded-xl bg-neutral-100 flex items-center justify-center text-3xl group-hover:bg-[var(--color-primary)]/10 transition-colors border border-neutral-200 overflow-hidden">
+                {/^https?:\/\//i.test(c.icon) ? (
+                  <img src={c.icon} alt={`${c.name} icon`} className="w-full h-full object-cover" />
+                ) : (
+                  <span>{c.icon || "👟"}</span>
+                )}
               </div>
               <span className="text-xs sm:text-sm font-medium text-center">{c.name}</span>
             </Link>
