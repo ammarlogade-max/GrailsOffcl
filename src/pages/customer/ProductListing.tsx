@@ -183,11 +183,16 @@ export default function ProductListing() {
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
           <input
             ref={searchInputRef}
+            type="search"
+            name="q"
+            enterKeyHint="search"
+            autoComplete="off"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search products, brands or styles"
             className="input input-icon-left w-full !py-3 text-sm"
           />
+          <button type="submit" className="sr-only">Search</button>
         </form>
       </div>
 

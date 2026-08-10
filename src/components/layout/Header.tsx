@@ -58,11 +58,16 @@ export default function Header() {
             <form onSubmit={submitSearch} className="hidden md:flex items-center flex-1 max-w-sm relative">
               <Search size={16} className="absolute left-3 text-neutral-400" />
               <input
+                type="search"
+                name="q"
+                enterKeyHint="search"
+                autoComplete="off"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search sneakers, brands..."
                 className="input input-icon-left !py-2 text-sm"
               />
+              <button type="submit" className="sr-only">Search</button>
             </form>
 
             <div className="flex items-center gap-0.5 sm:gap-2 shrink-0">
@@ -121,7 +126,17 @@ export default function Header() {
             <div className="flex-1 overflow-y-auto p-5">
               <form onSubmit={submitSearch} className="relative mb-4">
                 <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search..." className="input input-icon-left !py-2 text-sm" />
+                <input
+                type="search"
+                name="q"
+                enterKeyHint="search"
+                autoComplete="off"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search..."
+                className="input input-icon-left !py-2 text-sm"
+              />
+              <button type="submit" className="sr-only">Search</button>
               </form>
               <div className="space-y-2">
                 {categories.length > 0
