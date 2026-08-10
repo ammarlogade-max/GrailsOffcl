@@ -4,16 +4,23 @@ import { useCatalogStore } from "../../store/catalogStore";
 import { useToastStore } from "../../store/toastStore";
 import Modal from "../../components/ui/Modal";
 import Toggle from "../../components/ui/Toggle";
+import MediaPickerModal from "../../components/admin/MediaPickerModal";
+import ProductImage from "../../components/customer/ProductImage";
 import type { Category } from "../../data/types";
 
 const blank: Category = { id: "", name: "", slug: "", description: "", icon: "", sortOrder: 0, seoTitle: "", seoDescription: "", active: true };
 
 function renderCategoryIcon(icon: string, label: string) {
-  return icon && /^https?:\/\//i.test(icon) ? (
-    <img src={icon} alt={`${label} icon`} className="w-10 h-10 rounded object-cover" />
-  ) : (
-    <span className="text-2xl">{icon || "👟"}</span>
-  );
+  if (icon && /^https?:\/\//i.test(icon)) {
+    return (
+      <div className="w-10 h-10 rounded overflow-hidden bg-neutral-100 flex items-center justify-center">
+        <ProductImage src={icon} alt={`${label} icon`} className="w-full h-full object-cover" />
+      </div>
+    );
+  }
+  // If it's a short emoji or 1-2 char label, show large; otherwise show a small truncated label
+  if (icon && icon.length <= 2) return <span className="text-2xl">{icon}</span>;
+  return <span className="text-sm text-neutral-700 truncate max-w-[9rem]">{icon || "👟"}</span>;
 }
 
 export default function CategoriesAdmin() {
@@ -21,6 +28,7 @@ export default function CategoriesAdmin() {
   const showToast = useToastStore((s) => s.show);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Category>(blank);
+  const [mediaOpen, setMediaOpen] = useState(false);
 
   function openNew() { setForm({ ...blank, id: `cat-${Date.now()}` }); setOpen(true); }
   function openEdit(c: Category) { setForm(c); setOpen(true); }
@@ -99,13 +107,16 @@ export default function CategoriesAdmin() {
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="input" />
             </div>
             <div>
-              <label className="field-label">Icon image URL</label>
-              <input
-                value={form.icon}
-                onChange={(e) => setForm({ ...form, icon: e.target.value })}
-                placeholder="https://example.com/icon.png"
-                className="input"
-              />
+              <label className="field-label">Icon (URL or emoji)</label>
+              <div className="flex items-center gap-2">
+                <input
+                  value={form.icon}
+                  onChange={(e) => setForm({ ...form, icon: e.target.value })}
+                  placeholder="https://example.com/icon.png or emoji"
+                  className="input"
+                />
+                <button type="button" onClick={() => setMediaOpen(true)} className="btn btn-outline btn-sm">Choose</button>
+              </div>
             </div>
           </div>
           <div>
@@ -119,6 +130,15 @@ export default function CategoriesAdmin() {
           <button onClick={save} className="btn btn-primary w-full">Save Category</button>
         </div>
       </Modal>
+      <MediaPickerModal
+        open={mediaOpen}
+        onClose={() => setMediaOpen(false)}
+        onSelect={(url) => {
+          setForm((f) => ({ ...f, icon: url }));
+          setMediaOpen(false);
+        }}
+        folder="general"
+      />
     </div>
   );
 }
