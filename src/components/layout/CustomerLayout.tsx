@@ -5,6 +5,7 @@ import Header from "./Header";
 import Footer from "./Footer";
 import Toaster from "../ui/Toaster";
 import StoreNotice from "../ui/StoreNotice";
+import { useAnalyticsTracking } from "../../lib/useAnalyticsTracking";
 import { useThemeSync } from "../../lib/useThemeSync";
 import { createWhatsAppUrl } from "../../lib/whatsapp";
 import { useAuthStore } from "../../store/authStore";
@@ -53,6 +54,7 @@ function StorefrontUnavailable() {
 
 export default function CustomerLayout() {
   useThemeSync();
+  useAnalyticsTracking();
   const location = useLocation();
   const userId = useAuthStore((s) => s.user?.id);
   const fetchWishlist = useWishlistStore((s) => s.fetchForUser);

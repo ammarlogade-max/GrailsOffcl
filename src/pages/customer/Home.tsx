@@ -17,6 +17,10 @@ import type { Product } from "../../data/types";
 import { useSEO, SITE_URL } from "../../lib/useSEO";
 import { getVisibleProducts } from "../../lib/catalogVisibility";
 
+function isValidImageUrl(value: string | undefined): value is string {
+  return typeof value === "string" && /^https?:\/\/[^"]{5,260}$/.test(value) && value.length <= 260;
+}
+
 function resolveProducts(section: HomepageSection, products: Product[], collections: ReturnType<typeof useCatalogStore.getState>["collections"]): Product[] {
   const visibleProducts = getVisibleProducts(products);
   let list: Product[] = [];
@@ -86,18 +90,22 @@ export default function Home() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
         <SectionHeader eyebrow="Shop by" title="Categories" subtitle="Find your perfect fit" />
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
-          {categories.filter((c) => c.active).map((c) => (
-            <Link key={c.id} to={`/products?category=${c.slug}`} className="flex flex-col items-center gap-2 group">
-              <div className="w-full aspect-square rounded-xl bg-neutral-100 flex items-center justify-center text-3xl group-hover:bg-[var(--color-primary)]/10 transition-colors border border-neutral-200 overflow-hidden">
-                {/^https?:\/\//i.test(c.icon) ? (
-                  <img src={c.icon} alt={`${c.name} icon`} className="w-full h-full object-cover" />
-                ) : (
-                  <span>{c.icon || "👟"}</span>
-                )}
-              </div>
-              <span className="text-xs sm:text-sm font-medium text-center">{c.name}</span>
-            </Link>
-          ))}
+          {categories.filter((c) => c.active).map((c) => {
+            const iconIsImage = isValidImageUrl(c.icon);
+            const iconText = iconIsImage ? c.icon : "👟";
+            return (
+              <Link key={c.id} to={`/products?category=${c.slug}`} className="flex flex-col items-center gap-2 group">
+                <div className="w-full aspect-square rounded-xl bg-neutral-100 flex items-center justify-center text-3xl group-hover:bg-[var(--color-primary)]/10 transition-colors border border-neutral-200 overflow-hidden">
+                  {iconIsImage ? (
+                    <img src={c.icon} alt={`${c.name} icon`} className="w-full h-full object-cover" />
+                  ) : (
+                    <span>{iconText}</span>
+                  )}
+                </div>
+                <span className="text-xs sm:text-sm font-medium text-center">{c.name}</span>
+              </Link>
+            );
+          })}
         </div>
       </section>
 

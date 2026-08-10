@@ -8,6 +8,10 @@ import type { Product } from "../../data/types";
 import { useSEO, SITE_URL } from "../../lib/useSEO";
 import { getVisibleProducts } from "../../lib/catalogVisibility";
 
+function isValidImageUrl(value: string | undefined): value is string {
+  return typeof value === "string" && /^https?:\/\/[^"]{5,260}$/.test(value) && value.length <= 260;
+}
+
 export default function ProductListing() {
   const { slug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -101,20 +105,24 @@ export default function ProductListing() {
           >
             All
           </button>
-          {categories.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => setSearchParams((p) => { p.set("category", c.slug); return p; })}
-              className={`flex items-center gap-2 ${categorySlug === c.slug ? "text-[var(--color-primary)] font-medium" : "text-neutral-600"}`}
-            >
-              {/https?:\/\//i.test(c.icon) ? (
-                <img src={c.icon} alt={`${c.name} icon`} className="w-5 h-5 rounded object-cover" />
-              ) : (
-                <span>{c.icon || "👟"}</span>
-              )}
-              <span>{c.name}</span>
-            </button>
-          ))}
+          {categories.map((c) => {
+            const iconIsImage = isValidImageUrl(c.icon);
+            const iconText = typeof c.icon === "string" && c.icon.length <= 12 ? c.icon : "👟";
+            return (
+              <button
+                key={c.id}
+                onClick={() => setSearchParams((p) => { p.set("category", c.slug); return p; })}
+                className={`flex items-center gap-2 ${categorySlug === c.slug ? "text-[var(--color-primary)] font-medium" : "text-neutral-600"}`}
+              >
+                {iconIsImage ? (
+                  <img src={c.icon} alt={`${c.name} icon`} className="w-5 h-5 rounded object-cover" />
+                ) : (
+                  <span>{iconText}</span>
+                )}
+                <span>{c.name}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
       <div>
