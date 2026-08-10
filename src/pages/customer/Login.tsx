@@ -59,7 +59,8 @@ export default function Login() {
   async function continueWithGoogle() {
     setGoogleLoading(true);
     try {
-      await signInWithGoogle();
+      const from = (location.state as { from?: string } | null)?.from;
+      await signInWithGoogle(from);
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Google sign in failed", "error");
     } finally {

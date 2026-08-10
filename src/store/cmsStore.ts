@@ -153,7 +153,7 @@ interface CMSState {
 
 const defaultSettings: StoreSettings = {
   brandName: "Grail's Official",
-  brandTagline: "Premium Replica Sneakers",
+  brandTagline: "Premium UA Sneakers",
   logoUrl: "",
   logoDarkUrl: "",
   faviconUrl: "",
@@ -187,12 +187,12 @@ const defaultSettings: StoreSettings = {
   microsoftClarityId: "",
   googleTagManagerId: "",
   googleSearchConsoleCode: "",
-  seoDefaultTitle: "Grail's Official — Premium Replica Sneakers",
-  seoDefaultDescription: "Shop premium replica sneakers online. COD available, free shipping above ₹999, 7-day returns. India's trusted sneaker store.",
-  seoDefaultKeywords: "replica sneakers, sneakers india, cod sneakers, premium replica shoes",
+  seoDefaultTitle: "Grail's Official — Premium UA Sneakers",
+  seoDefaultDescription: "Shop premium UA sneakers online. COD available, reliable shipping, 7-day returns. India's trusted sneaker store.",
+  seoDefaultKeywords: "UA sneakers, sneakers india, cod sneakers, premium UA shoes",
   seoTitleTemplate: "%s | Grail's Official",
   ogDefaultImage: "",
-  footerAboutText: "Grail's Official brings you premium quality replica sneakers at honest prices — for the sneakerheads who know their kicks.",
+  footerAboutText: "Grail's Official brings you premium quality UA sneakers at honest prices — for the sneakerheads who know their kicks.",
   footerCopyrightText: "© 2026 Grail's Official. All rights reserved.",
   reviewsEnabled: true,
   wishlistEnabled: true,
@@ -207,7 +207,7 @@ const defaultSettings: StoreSettings = {
 };
 
 const defaultHero: HeroContent = {
-  heading: "India's Best Replica Sneakers",
+  heading: "India's Best UA Sneakers",
   subheading: "Premium quality, unbeatable prices. COD available across India.",
   offerBadgeText: "UP TO 60% OFF",
   ctaPrimaryText: "Shop Now",
@@ -239,7 +239,7 @@ const defaultSections: HomepageSection[] = [
 ];
 
 const defaultAnnouncement: AnnouncementBar = {
-  text: "FREE DELIVERY ABOVE ₹999 · COD AVAILABLE · NEW ARRIVALS WEEKLY · 7-DAY EASY RETURNS",
+  text: "COD AVAILABLE · NEW ARRIVALS WEEKLY · 7-DAY EASY RETURNS",
   bgColor: "#0a0a0a",
   textColor: "#ffffff",
   scrollSpeed: 30,
