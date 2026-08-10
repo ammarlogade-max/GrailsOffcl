@@ -141,10 +141,6 @@ export default function Checkout() {
   async function placeOrder(e: React.FormEvent) {
     e.preventDefault();
     if (items.length === 0) return;
-    if (!user) {
-      navigate("/register", { state: { from: "/checkout" } });
-      return;
-    }
     setPlacing(true);
     try {
       await placeOrderReal();

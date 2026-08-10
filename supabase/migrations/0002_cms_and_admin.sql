@@ -9,7 +9,7 @@
 create table public.store_settings (
   id boolean primary key default true constraint single_row check (id),
   brand_name text not null default 'Grail''s Official',
-  brand_tagline text not null default 'Premium UA Sneakers',
+  brand_tagline text not null default 'Premium Replica Sneakers',
   primary_color text not null default '#f97316',
   secondary_color text not null default '#0a0a0a',
   button_color text not null default '#f97316',

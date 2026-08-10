@@ -24,7 +24,7 @@ export default function ProductEditor() {
       name: "", slug: "", sku: "", barcode: "",
       categoryId: categories[0]?.id || "",
       brand: "", description: "", highlights: [], specifications: {},
-      shippingInfo: "Ships in 2-3 business days.",
+      shippingInfo: "Ships in 2-3 business days. Free delivery above ₹999.",
       returnPolicy: "7-day easy return & exchange policy.",
       price: 0, originalPrice: 0, images: [DEFAULT_PHOTO, DEFAULT_PHOTO, DEFAULT_PHOTO],
       availableSizes: [6, 7, 8, 9, 10, 11], availableColors: [{ name: "Default", hex: "#0a0a0a" }],

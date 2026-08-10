@@ -72,7 +72,7 @@ export default function ProductListing() {
 
   useSEO({
     title: pageTitle,
-    description: collection?.description || category?.description || `Shop ${pageTitle.toLowerCase()} at Grail's Official — premium UA sneakers with COD and reliable shipping.`,
+    description: collection?.description || category?.description || `Shop ${pageTitle.toLowerCase()} at Grail's Official — premium replica sneakers with COD and free shipping above ₹999.`,
     path: slug ? `/collections/${slug}` : categorySlug ? `/products?category=${categorySlug}` : "/products",
     index: !q, // search-result pages are noindex; category/collection pages are indexable
     jsonLd: {
@@ -105,14 +105,9 @@ export default function ProductListing() {
             <button
               key={c.id}
               onClick={() => setSearchParams((p) => { p.set("category", c.slug); return p; })}
-              className={`flex items-center gap-2 ${categorySlug === c.slug ? "text-[var(--color-primary)] font-medium" : "text-neutral-600"}`}
+              className={`block ${categorySlug === c.slug ? "text-[var(--color-primary)] font-medium" : "text-neutral-600"}`}
             >
-              {/https?:\/\//i.test(c.icon) ? (
-                <img src={c.icon} alt={`${c.name} icon`} className="w-5 h-5 rounded object-cover" />
-              ) : (
-                <span>{c.icon || "👟"}</span>
-              )}
-              <span>{c.name}</span>
+              {c.icon} {c.name}
             </button>
           ))}
         </div>

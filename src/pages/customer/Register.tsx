@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
 import { useToastStore } from "../../store/toastStore";
 import { useSEO } from "../../lib/useSEO";
@@ -11,7 +11,6 @@ export default function Register() {
   const register = useAuthStore((s) => s.register);
   const verifyEmailOtp = useAuthStore((s) => s.verifyEmailOtp);
   const navigate = useNavigate();
-  const location = useLocation();
   const showToast = useToastStore((s) => s.show);
   const [step, setStep] = useState<"form" | "verify">("form");
   const [form, setForm] = useState({ fullName: "", email: "", phone: "", password: "" });
@@ -22,8 +21,7 @@ export default function Register() {
   async function continueWithGoogle() {
     setGoogleLoading(true);
     try {
-      const from = (location.state as { from?: string } | null)?.from;
-      await useAuthStore.getState().signInWithGoogle(from);
+      await useAuthStore.getState().signInWithGoogle();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Google sign in failed", "error");
     } finally {
@@ -82,8 +80,7 @@ export default function Register() {
     try {
       await verifyEmailOtp(form.email, otp);
       showToast("Account created successfully", "success");
-      const from = (location.state as { from?: string } | null)?.from;
-      navigate(from || "/");
+      navigate("/");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Verification failed", "error");
     } finally {
@@ -168,7 +165,7 @@ export default function Register() {
       )}
       
       <p className="text-center text-sm mt-5 text-neutral-500">
-        Already have an account? <Link to="/login" state={{ from: (location.state as { from?: string } | null)?.from }} className="text-(--color-primary) font-medium">Login</Link>
+        Already have an account? <Link to="/login" className="text-(--color-primary) font-medium">Login</Link>
       </p>
     </div>
   );

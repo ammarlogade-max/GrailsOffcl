@@ -31,7 +31,7 @@ export const categories: Category[] = [
     icon: "👟",
     sortOrder: 3,
     seoTitle: "Lifestyle Sneakers | Grail's Official",
-    seoDescription: "Casual, versatile sneakers for everyday wear. Premium quality UA styles at honest prices.",
+    seoDescription: "Casual, versatile sneakers for everyday wear. Premium quality replicas at honest prices.",
     active: true,
   },
   {

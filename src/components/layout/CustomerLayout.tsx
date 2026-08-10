@@ -11,6 +11,7 @@ import { useAuthStore } from "../../store/authStore";
 import { useWishlistStore } from "../../store/wishlistStore";
 import { useCMSStore } from "../../store/cmsStore";
 import { useCatalogStore } from "../../store/catalogStore";
+import { useAnalyticsTracking } from "../../lib/useAnalyticsTracking";
 
 /**
  * Full-screen skeleton shown only until real CMS + catalog data has loaded.
@@ -53,6 +54,7 @@ function StorefrontUnavailable() {
 
 export default function CustomerLayout() {
   useThemeSync();
+  useAnalyticsTracking();
   const location = useLocation();
   const userId = useAuthStore((s) => s.user?.id);
   const fetchWishlist = useWishlistStore((s) => s.fetchForUser);

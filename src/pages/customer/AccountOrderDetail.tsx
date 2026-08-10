@@ -11,7 +11,6 @@ import type { Order, OrderStatus } from "../../data/types";
 
 const flow: OrderStatus[] = ["confirmed", "processing", "packed", "shipped", "out_for_delivery", "delivered"];
 const CUSTOMER_CANCELLABLE: OrderStatus[] = ["pending", "confirmed", "processing"];
-const CANCELLATION_CUTOFF: OrderStatus[] = ["packed", "shipped", "out_for_delivery", "delivered"];
 
 export default function AccountOrderDetail() {
   const { orderId } = useParams();
@@ -137,13 +136,6 @@ export default function AccountOrderDetail() {
         <button className="btn btn-outline">Request Return / Exchange</button>
       )}
 
-      {CANCELLATION_CUTOFF.includes(order.status) && (
-        <div className="card p-4 bg-yellow-50 border border-yellow-200 text-yellow-900">
-          <p className="text-sm font-medium">This order can no longer be cancelled.</p>
-          <p className="text-xs text-neutral-600 mt-1">Cancellations are allowed only until the order is in Processing. After that, returns can be requested once the order is delivered.</p>
-        </div>
-      )}
-
       {canCancel && !confirmingCancel && (
         <button onClick={() => setConfirmingCancel(true)} className="btn btn-outline text-rose-600 border-rose-200 hover:bg-rose-50">
           <XCircle size={15} /> Cancel Order
@@ -153,7 +145,7 @@ export default function AccountOrderDetail() {
       {canCancel && confirmingCancel && (
         <div className="card p-4 border-rose-200 bg-rose-50/50">
           <p className="text-sm font-medium">Cancel this order?</p>
-          <p className="text-xs text-neutral-500 mt-1">This can't be undone. Items will be released back into stock. Orders cannot be cancelled once they have moved beyond Processing.</p>
+          <p className="text-xs text-neutral-500 mt-1">This can't be undone. Items will be released back into stock.</p>
           <div className="flex gap-2 mt-3">
             <button onClick={handleCancel} disabled={cancelling} className="btn btn-primary btn-sm bg-rose-600 hover:bg-rose-700">
               {cancelling ? "Cancelling..." : "Yes, cancel it"}

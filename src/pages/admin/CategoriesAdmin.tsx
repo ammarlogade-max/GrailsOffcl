@@ -6,15 +6,7 @@ import Modal from "../../components/ui/Modal";
 import Toggle from "../../components/ui/Toggle";
 import type { Category } from "../../data/types";
 
-const blank: Category = { id: "", name: "", slug: "", description: "", icon: "", sortOrder: 0, seoTitle: "", seoDescription: "", active: true };
-
-function renderCategoryIcon(icon: string, label: string) {
-  return icon && /^https?:\/\//i.test(icon) ? (
-    <img src={icon} alt={`${label} icon`} className="w-10 h-10 rounded object-cover" />
-  ) : (
-    <span className="text-2xl">{icon || "👟"}</span>
-  );
-}
+const blank: Category = { id: "", name: "", slug: "", description: "", icon: "👟", sortOrder: 0, seoTitle: "", seoDescription: "", active: true };
 
 export default function CategoriesAdmin() {
   const { categories, upsertCategory, deleteCategory, products, loading, loaded } = useCatalogStore();
@@ -65,7 +57,7 @@ export default function CategoriesAdmin() {
           <div key={c.id} className="card p-4">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-2">
-                {renderCategoryIcon(c.icon, c.name)}
+                <span className="text-2xl">{c.icon}</span>
                 <div>
                   <p className="font-medium text-sm">{c.name}</p>
                   <p className="text-xs text-neutral-400">{products.filter((p) => p.categoryId === c.id).length} products</p>
@@ -99,13 +91,8 @@ export default function CategoriesAdmin() {
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="input" />
             </div>
             <div>
-              <label className="field-label">Icon image URL</label>
-              <input
-                value={form.icon}
-                onChange={(e) => setForm({ ...form, icon: e.target.value })}
-                placeholder="https://example.com/icon.png"
-                className="input"
-              />
+              <label className="field-label">Icon (emoji)</label>
+              <input value={form.icon} onChange={(e) => setForm({ ...form, icon: e.target.value })} className="input" />
             </div>
           </div>
           <div>

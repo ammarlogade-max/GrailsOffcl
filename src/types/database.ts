@@ -241,6 +241,41 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["newsletter_subscribers"]["Row"]>;
         Relationships: [];
       };
+      visitors: {
+        Row: {
+          id: string;
+          visitor_id: string;
+          ip_hash: string | null;
+          user_agent: string | null;
+          first_visit_at: string;
+          last_visit_at: string;
+          visit_count: number;
+          source: "Google" | "Instagram" | "Facebook" | "WhatsApp" | "Direct" | "Other";
+          campaign: string | null;
+          utm_source: string | null;
+          utm_medium: string | null;
+          utm_campaign: string | null;
+          device_type: "Mobile" | "Desktop" | "Tablet";
+          country: string | null;
+          city: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["visitors"]["Row"]> & { visitor_id: string };
+        Update: Partial<Database["public"]["Tables"]["visitors"]["Row"]>;
+        Relationships: [];
+      };
+      page_views: {
+        Row: {
+          id: string;
+          visitor_id: string;
+          page_url: string;
+          product_id: string | null;
+          collection_id: string | null;
+          viewed_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["page_views"]["Row"]> & { visitor_id: string; page_url: string };
+        Update: Partial<Database["public"]["Tables"]["page_views"]["Row"]>;
+        Relationships: [];
+      };
       shipping_zones: {
         Row: { id: string; name: string; states: string[]; active: boolean };
         Insert: Partial<Database["public"]["Tables"]["shipping_zones"]["Row"]> & { name: string };
@@ -345,6 +380,10 @@ export interface Database {
       log_admin_login: {
         Args: { p_email: string; p_role: string };
         Returns: void;
+      };
+      admin_analytics_summary: {
+        Args: { p_days?: number };
+        Returns: unknown;
       };
     };
   };

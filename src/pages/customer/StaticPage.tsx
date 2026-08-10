@@ -73,8 +73,8 @@ function pages(settings: StoreSettings): Record<string, StaticPageContent> {
           heading: "Important COD Terms",
           bullets: [
             "The advance amount confirms the purchase and reserves the product for you.",
-            "If a COD order is cancelled or refused after confirmation, the advance amount is handled according to our cancellation and return policy.",
-            "Customers should place COD orders only when they are ready to accept the item at delivery.",
+            "The advance may be non-refundable if the order is refused at delivery after dispatch.",
+            "Customers should place COD orders only when they are sure about the purchase.",
             "Prepaid orders are recommended for a faster and smoother experience.",
           ],
         },
@@ -86,38 +86,38 @@ function pages(settings: StoreSettings): Record<string, StaticPageContent> {
       sections: [
         {
           paragraphs: [
-            `${brand} follows a strict quality check process before dispatch. We also offer a clear cancellation and return policy for eligible orders where items are damaged, incorrect, or not as described.`,
-            "If you need to cancel or return an item, our support team will guide you through the process and confirm eligibility based on the product condition and order status.",
+            `${brand} follows a strict quality check process before dispatch. Because of the nature of our products, returns are not accepted under normal circumstances.`,
+            "An exchange option may be available for genuine issues such as size problems, product mismatch, or defective products, subject to verification and approval.",
           ],
         },
         {
-          heading: "Return Eligibility",
+          heading: "Exchange Eligibility",
           bullets: [
-            "The issue should be reported within 48 hours of delivery.",
-            "The product must be unused, unworn, undamaged, and in original condition unless it arrived damaged or incorrect.",
-            "Original packaging, tags, accessories, box, and labels should be intact when possible.",
-            "A complete unboxing video may be requested for verification when needed.",
-            "Every return or exchange request is reviewed after proper inspection.",
+            "The issue must be reported within 48 hours of delivery.",
+            "The product must be unused, unworn, undamaged, and in original condition.",
+            "Original packaging, tags, accessories, box, and labels must be intact.",
+            "A complete unboxing video from start to finish, without pause, may be required for verification.",
+            "Every exchange request is reviewed after proper inspection.",
           ],
         },
         {
-          heading: "Process For Returns And Exchanges",
+          heading: "Exchange Process",
           bullets: [
-            "If approved, customers may need to self-ship the product back, as reverse pickup may not always be available.",
+            "If approved, customers may need to self-ship the product back, as reverse pickup may not be available.",
             "The product must be packed securely in the same condition as received.",
-            "Returns and exchanges are processed only after the returned product passes inspection.",
-            "Replacement or refund is provided based on item eligibility and availability.",
+            "Exchange is processed only after the returned product passes inspection.",
+            "Replacement depends on availability. A product of equal or higher value may be selected where applicable.",
           ],
         },
         {
           heading: "Important Conditions",
           bullets: [
-            "Returns are accepted for eligible products according to our cancellation and return policy.",
-            "Exchange is allowed once per order for eligible items.",
-            "If the product is found used, damaged, or tampered with after delivery, the return may be rejected or adjusted.",
-            "For watches and similar products, removal of protective plastic or signs of use may affect eligibility.",
-            "Shipping charges for sending the product back may be borne by the customer unless otherwise agreed with support.",
-            "Refunds are issued as per the return policy and applicable laws.",
+            "No returns are accepted under normal circumstances.",
+            "Exchange is allowed only once per order.",
+            "If the product is found used, damaged, or tampered with, exchange may be rejected or additional charges may apply.",
+            "For watches and similar products, removal of protective plastic or signs of use may lead to rejection or deduction.",
+            "Shipping charges for sending the product back are borne by the customer unless confirmed otherwise by support.",
+            "No refunds are issued unless specifically required by applicable law.",
           ],
         },
       ],
@@ -205,9 +205,9 @@ function pages(settings: StoreSettings): Record<string, StaticPageContent> {
           ],
         },
         {
-          heading: "Return Policy",
+          heading: "No Return Policy",
           paragraphs: [
-            "Returns are accepted for eligible products and are processed according to our cancellation, return, and exchange policy. Customers should review the policy and contact support if they have a legitimate return or exchange request.",
+            "Returns are not accepted under normal circumstances. All sales are treated as final, so customers should review product details carefully before ordering.",
           ],
         },
         {
@@ -215,11 +215,11 @@ function pages(settings: StoreSettings): Record<string, StaticPageContent> {
           bullets: [
             "Exchange is allowed only for genuine issues and is subject to approval and verification.",
             "Exchange requests must be raised within 48 hours of delivery.",
-            "The product must be unused, unworn, undamaged, and in original condition unless it arrived damaged or incorrect.",
-            "All tags, accessories, box, packaging, and labels should be intact when possible.",
+            "The product must be unused, unworn, undamaged, and in original condition.",
+            "All tags, accessories, box, packaging, and labels must be intact.",
             "A complete unboxing video may be required for verification.",
             "Exchange is allowed only once per order.",
-            "Refunds are provided as per the return policy and applicable laws.",
+            "No refunds are provided under normal circumstances.",
           ],
         },
         {

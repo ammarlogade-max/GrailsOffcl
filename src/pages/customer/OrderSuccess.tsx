@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { CheckCircle2, Package, MessageCircle, Clock, XCircle, Upload, RefreshCw, ShieldAlert } from "lucide-react";
+import { CheckCircle2, Package, MessageCircle, Clock, XCircle, Upload, RefreshCw, ShieldAlert, Mail, KeyRound, Send, Loader2 } from "lucide-react";
 import QRCode from "qrcode";
 import { useCMSStore } from "../../store/cmsStore";
 import { useAuthStore } from "../../store/authStore";
@@ -18,7 +18,6 @@ interface OrderConfirmation {
   paymentStatus: string;
   paymentDueAt: string | null;
   guestEmail: string | null;
-  customerId: string | null;
   total: number;
   shippingName: string;
   shippingLine1: string;
@@ -29,7 +28,6 @@ interface OrderConfirmation {
   attemptCount: number;
   contactVerifiedAt: string | null;
   contactVerifiedEmail: string | null;
-  guestPhone: string | null;
   latestProof: { id: string; status: string; adminNote: string | null; createdAt: string } | null;
 }
 
@@ -43,8 +41,6 @@ function mapConfirmation(row: any): OrderConfirmation {
     paymentStatus: row.payment_status,
     paymentDueAt: row.payment_due_at,
     guestEmail: row.guest_email,
-    guestPhone: row.guest_phone,
-    customerId: row.customer_id,
     total: row.total,
     shippingName: row.shipping_name,
     shippingLine1: row.shipping_line1,
@@ -84,6 +80,98 @@ async function getFunctionErrorMessage(error: unknown, fallback = "Upload failed
   return error instanceof Error ? error.message : fallback;
 }
 
+function OrderOtpGate({ confirmation, onVerified }: { confirmation: OrderConfirmation; onVerified: () => void }) {
+  const user = useAuthStore((s) => s.user);
+  const showToast = useToastStore((s) => s.show);
+  const [token, setToken] = useState("");
+  const [sending, setSending] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  const autoSent = useRef(false);
+  const guestEmail = confirmation.guestEmail || "";
+  const targetLabel = guestEmail ? guestEmail : user?.email ? user.email : "your account email";
+
+  const sendOtp = useCallback(async (showSuccess = true) => {
+    setSending(true);
+    setStatus(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("send-order-otp", {
+        body: { order_id: confirmation.id, email: guestEmail || null },
+      });
+      if (error) throw new Error(await getFunctionErrorMessage(error, "Could not send the OTP"));
+      if (data?.error) throw new Error(data.error);
+      setStatus(`We sent a 6-digit OTP to ${targetLabel}.`);
+      if (showSuccess) showToast("OTP sent", "success");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not send the OTP";
+      setStatus(message);
+      if (showSuccess) showToast(message, "error");
+    } finally {
+      setSending(false);
+    }
+  }, [confirmation.id, guestEmail, showToast, targetLabel]);
+
+  useEffect(() => {
+    if (confirmation.contactVerifiedAt || autoSent.current) return;
+    autoSent.current = true;
+    void sendOtp(false);
+  }, [confirmation.contactVerifiedAt, sendOtp]);
+
+  async function verifyOtp(e: React.FormEvent) {
+    e.preventDefault();
+    if (token.trim().length < 4) return;
+
+    setVerifying(true);
+    setStatus(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("verify-order-otp", {
+        body: { order_id: confirmation.id, email: guestEmail || null, token: token.trim() },
+      });
+      if (error) throw new Error(await getFunctionErrorMessage(error, "OTP verification failed"));
+      if (data?.error) throw new Error(data.error);
+      sessionStorage.setItem(`order-otp:${confirmation.id}`, confirmation.contactVerifiedEmail || guestEmail || "verified");
+      showToast("Email verified", "success");
+      onVerified();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "OTP verification failed";
+      setStatus(message);
+      showToast(message, "error");
+    } finally {
+      setVerifying(false);
+    }
+  }
+
+  return (
+    <div className="card p-5 mt-6 text-left border-amber-200 bg-amber-50/40">
+      <div className="flex items-center gap-2 text-amber-700 font-medium">
+        <Mail size={18} /> Verify your email to continue
+      </div>
+      <p className="text-sm text-neutral-600 mt-1">
+        We sent a one-time code to <span className="font-semibold text-neutral-800">{targetLabel}</span>.
+      </p>
+      {status && <p className="text-sm mt-2 text-neutral-600">{status}</p>}
+      <form onSubmit={verifyOtp} className="mt-4 space-y-3">
+        <input
+          value={token}
+          onChange={(e) => setToken(e.target.value.replace(/\D/g, "").slice(0, 6))}
+          className="input input-icon-left text-center tracking-[0.35em] font-mono"
+          placeholder="000000"
+          inputMode="numeric"
+          maxLength={6}
+        />
+        <button disabled={verifying || token.length < 6} className="btn btn-primary btn-sm w-full">
+          <KeyRound size={14} /> {verifying ? "Verifying..." : "Verify OTP"}
+        </button>
+      </form>
+      <div className="flex items-center gap-3 mt-4">
+        <button onClick={() => sendOtp()} disabled={sending} className="btn btn-outline btn-sm">
+          {sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} {sending ? "Sending..." : "Resend OTP"}
+        </button>
+        <p className="text-xs text-neutral-500">Enter the code before the payment / COD instructions appear.</p>
+      </div>
+    </div>
+  );
+}
 
 function QRPaymentPanel({ confirmation, onSubmitted }: { confirmation: OrderConfirmation; onSubmitted: () => void }) {
   const settings = useCMSStore((s) => s.settings);
@@ -239,13 +327,30 @@ function QRPaymentPanel({ confirmation, onSubmitted }: { confirmation: OrderConf
 }
 
 function OrderSuccessContent({ confirmation, settings, loadConfirmation }: { confirmation: OrderConfirmation; settings: { whatsappNumber: string }; loadConfirmation: () => Promise<void> }) {
+  const storageKey = `order-otp:${confirmation.id}`;
   const hasPendingProof = confirmation.latestProof?.status === "pending";
   const isAwaitingVerification = confirmation.paymentStatus === "awaiting_verification" && confirmation.status !== "cancelled";
   const isPendingPayment = ["qr", "cod"].includes(confirmation.paymentMethod) && confirmation.paymentStatus !== "paid" && confirmation.status !== "cancelled";
   const isPendingAwaitingUpload = isPendingPayment && !hasPendingProof;
   const isProofSubmitted = isPendingPayment && hasPendingProof;
   const isPaymentIncomplete = confirmation.paymentStatus !== "paid" && confirmation.status !== "cancelled";
-  const showPendingState = isPaymentIncomplete;
+  const needsContactOtp = isPaymentIncomplete && !confirmation.contactVerifiedAt;
+  const [otpVerified, setOtpVerified] = useState(() => Boolean(confirmation.contactVerifiedAt || sessionStorage.getItem(storageKey)));
+
+  useEffect(() => {
+    if (confirmation.contactVerifiedAt) {
+      setOtpVerified(true);
+      sessionStorage.setItem(storageKey, confirmation.contactVerifiedEmail || confirmation.guestEmail || "verified");
+      return;
+    }
+    setOtpVerified(Boolean(sessionStorage.getItem(storageKey)));
+  }, [confirmation.contactVerifiedAt, confirmation.contactVerifiedEmail, confirmation.guestEmail, storageKey]);
+
+  useEffect(() => {
+    if (!confirmation.contactVerifiedAt) setOtpVerified(false);
+  }, [confirmation.contactVerifiedAt, confirmation.id]);
+
+  const showPendingState = isPaymentIncomplete && !needsContactOtp;
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-16 text-center">
@@ -285,7 +390,11 @@ function OrderSuccessContent({ confirmation, settings, loadConfirmation }: { con
         </div>
       </div>
 
-      {isPendingPayment && (
+      {isPendingPayment && !otpVerified && needsContactOtp && (
+        <OrderOtpGate confirmation={confirmation} onVerified={() => { setOtpVerified(true); void loadConfirmation(); }} />
+      )}
+
+      {isPendingPayment && otpVerified && (
         <>
           <QRPaymentPanel confirmation={confirmation} onSubmitted={loadConfirmation} />
           <button onClick={() => loadConfirmation()} className="btn btn-outline btn-sm mt-3">
