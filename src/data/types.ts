@@ -65,6 +65,9 @@ export interface Collection {
   productIds: string[];
   active: boolean;
   bannerPhoto?: string;
+  collectionType: "AUTO" | "MANUAL";
+  collectionRule?: "NEW_ARRIVALS" | "UNDER_4999" | "JORDAN_ESSENTIALS" | "TRENDING" | null;
+  autoProductLimit: number;
 }
 
 export interface Address {

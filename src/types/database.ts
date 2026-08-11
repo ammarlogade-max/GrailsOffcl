@@ -24,14 +24,14 @@ export interface Database {
         Relationships: [];
       };
       collections: {
-        Row: { id: string; name: string; slug: string; description: string; section_title: string; show_on_homepage: boolean; homepage_sort_order: number; banner_photo_url: string | null; active: boolean; created_at: string; updated_at: string };
+        Row: { id: string; name: string; slug: string; description: string; section_title: string; show_on_homepage: boolean; homepage_sort_order: number; banner_photo_url: string | null; active: boolean; collection_type: "AUTO" | "MANUAL"; collection_rule: "NEW_ARRIVALS" | "UNDER_4999" | "JORDAN_ESSENTIALS" | "TRENDING" | null; auto_product_limit: number; created_at: string; updated_at: string };
         Insert: Partial<Database["public"]["Tables"]["collections"]["Row"]> & { name: string; slug: string };
         Update: Partial<Database["public"]["Tables"]["collections"]["Row"]>;
         Relationships: [];
       };
       collection_products: {
-        Row: { collection_id: string; product_id: string; sort_order: number };
-        Insert: Database["public"]["Tables"]["collection_products"]["Row"];
+        Row: { id: string; collection_id: string; product_id: string; sort_order: number; created_at: string };
+        Insert: Partial<Database["public"]["Tables"]["collection_products"]["Row"]> & { collection_id: string; product_id: string };
         Update: Partial<Database["public"]["Tables"]["collection_products"]["Row"]>;
         Relationships: [];
       };

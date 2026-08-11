@@ -107,6 +107,9 @@ function mapCollection(row: any): Collection {
     productIds: cps.map((cp: any) => cp.product_id),
     active: row.active,
     bannerPhoto: row.banner_photo_url || undefined,
+    collectionType: row.collection_type || "MANUAL",
+    collectionRule: row.collection_rule || null,
+    autoProductLimit: row.auto_product_limit || 20,
   };
 }
 
@@ -318,6 +321,9 @@ export const useCatalogStore = create<CatalogState>()(
         homepage_sort_order: collection.homepageSortOrder,
         banner_photo_url: collection.bannerPhoto || null,
         active: collection.active,
+        collection_type: collection.collectionType || "MANUAL",
+        collection_rule: collection.collectionType === "AUTO" ? collection.collectionRule || null : null,
+        auto_product_limit: collection.autoProductLimit || 20,
       };
       let savedId = collection.id;
       if (isNew) {
@@ -328,11 +334,13 @@ export const useCatalogStore = create<CatalogState>()(
         const { error } = await supabase.from("collections").update(payload).eq("id", collection.id);
         if (error) throw error;
       }
-      await supabase.from("collection_products").delete().eq("collection_id", savedId);
-      if (collection.productIds.length) {
-        await supabase
-          .from("collection_products")
-          .insert(collection.productIds.map((pid, i) => ({ collection_id: savedId, product_id: pid, sort_order: i })));
+      if ((collection.collectionType || "MANUAL") === "MANUAL") {
+        await supabase.from("collection_products").delete().eq("collection_id", savedId);
+        if (collection.productIds.length) {
+          await supabase
+            .from("collection_products")
+            .insert(collection.productIds.map((pid, i) => ({ collection_id: savedId, product_id: pid, sort_order: i })));
+        }
       }
       const { data: full, error: refetchErr } = await supabase
         .from("collections")

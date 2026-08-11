@@ -18,6 +18,9 @@ export const collections: Collection[] = [
     productIds: byIds(idsWhere((p) => p.name.includes("Jordan"))),
     active: true,
     bannerPhoto: categoryHeroPhoto("cat-basketball"),
+    collectionType: "MANUAL",
+    collectionRule: null,
+    autoProductLimit: 20,
   },
   {
     id: "col-festival",
@@ -30,6 +33,9 @@ export const collections: Collection[] = [
     productIds: byIds(idsWhere((p) => p.price / p.originalPrice < 0.45, 10)),
     active: true,
     bannerPhoto: darkBannerPhoto("sneakersBlackBg"),
+    collectionType: "MANUAL",
+    collectionRule: null,
+    autoProductLimit: 20,
   },
   {
     id: "col-monsoon",
@@ -42,6 +48,9 @@ export const collections: Collection[] = [
     productIds: byIds(idsWhere((p) => p.categoryId === "cat-training" || p.categoryId === "cat-running", 8)),
     active: true,
     bannerPhoto: categoryHeroPhoto("cat-training"),
+    collectionType: "MANUAL",
+    collectionRule: null,
+    autoProductLimit: 20,
   },
   {
     id: "col-college",
@@ -54,5 +63,8 @@ export const collections: Collection[] = [
     productIds: byIds(idsWhere((p) => p.categoryId === "cat-lifestyle", 8)),
     active: true,
     bannerPhoto: categoryHeroPhoto("cat-lifestyle"),
+    collectionType: "MANUAL",
+    collectionRule: null,
+    autoProductLimit: 20,
   },
 ];

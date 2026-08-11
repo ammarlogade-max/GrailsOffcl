@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ImagePlus, Plus, Pencil, Trash2, Save, Loader2, Tags, X } from "lucide-react";
+import { ImagePlus, Plus, Pencil, Trash2, Save, Loader2, Tags, X, Search } from "lucide-react";
 import { useCatalogStore } from "../../store/catalogStore";
 import { useToastStore } from "../../store/toastStore";
 import Modal from "../../components/ui/Modal";
@@ -11,6 +11,14 @@ import type { Collection } from "../../data/types";
 const blank: Collection = {
   id: "", name: "", slug: "", description: "", sectionTitle: "",
   showOnHomepage: false, homepageSortOrder: 0, productIds: [], active: true,
+  collectionType: "MANUAL", collectionRule: null, autoProductLimit: 20,
+};
+
+const ruleLabels: Record<NonNullable<Collection["collectionRule"]>, string> = {
+  NEW_ARRIVALS: "New Arrivals",
+  UNDER_4999: "Under Rs. 4,999",
+  JORDAN_ESSENTIALS: "Jordan Essentials",
+  TRENDING: "Trending Now",
 };
 
 export default function CollectionsAdmin() {
@@ -20,10 +28,12 @@ export default function CollectionsAdmin() {
   const [form, setForm] = useState<Collection | null>(null);
   const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [productSearch, setProductSearch] = useState("");
   const original = collections.find((c) => c.id === editing);
 
   useEffect(() => {
     setForm(original ? { ...original } : null);
+    setProductSearch("");
   }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function openNew() {
@@ -46,6 +56,10 @@ export default function CollectionsAdmin() {
       showToast("Collection name is required", "error");
       return;
     }
+    if (form.collectionType === "AUTO" && !form.collectionRule) {
+      showToast("Choose an automatic collection rule", "error");
+      return;
+    }
     setSaving(true);
     try {
       await upsertCollection({ ...form, slug: form.slug || form.name.toLowerCase().replace(/\s+/g, "-") });
@@ -60,9 +74,17 @@ export default function CollectionsAdmin() {
 
   function toggleProduct(productId: string) {
     if (!form) return;
+    if (form.collectionType === "AUTO") return;
     const selected = form.productIds.includes(productId);
     setForm({ ...form, productIds: selected ? form.productIds.filter((id) => id !== productId) : [...form.productIds, productId] });
   }
+
+  const selectedProducts = form ? form.productIds.map((id) => products.find((p) => p.id === id)).filter(Boolean) : [];
+  const filteredProducts = products.filter((p) => {
+    const query = productSearch.trim().toLowerCase();
+    if (!query) return true;
+    return p.name.toLowerCase().includes(query) || p.brand.toLowerCase().includes(query) || p.sku.toLowerCase().includes(query);
+  });
 
   return (
     <div>
@@ -94,7 +116,7 @@ export default function CollectionsAdmin() {
                 <button onClick={() => setEditing(c.id)} className="btn btn-outline btn-sm flex-1"><Pencil size={12} /> Edit</button>
                 <button
                   onClick={() => {
-                    if (!confirm(`Delete collection \"${c.name}\"? This cannot be undone.`)) return;
+                    if (!confirm(`Delete collection "${c.name}"? This cannot be undone.`)) return;
                     handleDelete(c.id);
                   }}
                   aria-label={`Delete ${c.name}`}
@@ -164,25 +186,125 @@ export default function CollectionsAdmin() {
               <label className="field-label mb-0">Show on Homepage</label>
               <Toggle on={form.showOnHomepage} onChange={(v) => setForm({ ...form, showOnHomepage: v })} />
             </div>
-            <div>
-              <label className="field-label">Products in Collection ({form.productIds.length})</label>
-              <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-64 overflow-y-auto">
-                {products.map((p) => {
-                  const selected = form.productIds.includes(p.id);
-                  return (
-                    <button
-                      key={p.id}
-                      onClick={() => toggleProduct(p.id)}
-                      className={`aspect-square rounded-lg overflow-hidden border-2 relative ${selected ? "border-[var(--color-primary)]" : "border-neutral-200"}`}
-                      title={p.name}
-                    >
-                      <ProductImage src={p.images[0]} alt={p.name} />
-                      {selected && <div className="absolute inset-0 bg-[var(--color-primary)]/20" />}
-                    </button>
-                  );
-                })}
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label className="field-label">Collection Type</label>
+                <select
+                  value={form.collectionType}
+                  onChange={(e) => {
+                    const collectionType = e.target.value as Collection["collectionType"];
+                    setForm({
+                      ...form,
+                      collectionType,
+                      collectionRule: collectionType === "MANUAL" ? null : form.collectionRule || "NEW_ARRIVALS",
+                    });
+                  }}
+                  className="select"
+                >
+                  <option value="MANUAL">Manual</option>
+                  <option value="AUTO">Automatic</option>
+                </select>
               </div>
+              {form.collectionType === "AUTO" && (
+                <div>
+                  <label className="field-label">Current Rule</label>
+                  <select
+                    value={form.collectionRule || "NEW_ARRIVALS"}
+                    onChange={(e) => setForm({ ...form, collectionRule: e.target.value as NonNullable<Collection["collectionRule"]> })}
+                    className="select"
+                  >
+                    {Object.entries(ruleLabels).map(([value, label]) => (
+                      <option key={value} value={value}>{label}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
+            {form.collectionType === "AUTO" && (
+              <div>
+                <label className="field-label">Product Limit</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={form.autoProductLimit}
+                  onChange={(e) => setForm({ ...form, autoProductLimit: Math.min(100, Math.max(1, Number(e.target.value) || 1)) })}
+                  className="input"
+                />
+              </div>
+            )}
+            {form.collectionType === "AUTO" ? (
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="field-label mb-0">Preview Products</label>
+                  <span className="text-xs text-neutral-500">{form.productIds.length} matching products</span>
+                </div>
+                <p className="text-xs text-neutral-500 mb-3">Products are automatically managed by rules.</p>
+                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-64 overflow-y-auto">
+                  {selectedProducts.map((p) => (
+                    <div key={p!.id} className="aspect-square rounded-lg overflow-hidden border border-neutral-200 relative" title={p!.name}>
+                      <ProductImage src={p!.images[0]} alt={p!.name} />
+                    </div>
+                  ))}
+                  {selectedProducts.length === 0 && (
+                    <div className="col-span-full text-sm text-neutral-500 border border-dashed border-neutral-200 rounded-lg p-4 text-center">
+                      No products currently match this rule.
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="field-label mb-0">Selected Products ({form.productIds.length})</label>
+                  <span className="text-xs text-neutral-500">Add or remove products anytime</span>
+                </div>
+                {selectedProducts.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {selectedProducts.map((p) => (
+                      <button
+                        key={p!.id}
+                        type="button"
+                        onClick={() => toggleProduct(p!.id)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-xs hover:border-rose-300 hover:text-rose-600"
+                      >
+                        {p!.name}
+                        <X size={12} />
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div>
+                  <label className="field-label">Add Products</label>
+                  <div className="relative mb-2">
+                    <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+                    <input
+                      value={productSearch}
+                      onChange={(e) => setProductSearch(e.target.value)}
+                      className="input input-icon-left"
+                      placeholder="Search products by name, brand or SKU"
+                    />
+                  </div>
+                  <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-64 overflow-y-auto">
+                    {filteredProducts.map((p) => {
+                      const selected = form.productIds.includes(p.id);
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => toggleProduct(p.id)}
+                          className={`aspect-square rounded-lg overflow-hidden border-2 relative ${selected ? "border-[var(--color-primary)]" : "border-neutral-200"}`}
+                          title={p.name}
+                        >
+                          <ProductImage src={p.images[0]} alt={p.name} />
+                          {selected && <div className="absolute inset-0 bg-[var(--color-primary)]/20" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
             <button onClick={save} disabled={saving} className="btn btn-primary w-full"><Save size={14} /> {saving ? "Saving..." : "Save Collection"}</button>
             <MediaPickerModal
               open={mediaPickerOpen}
