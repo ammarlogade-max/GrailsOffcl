@@ -5,6 +5,7 @@ import { useCatalogStore } from "../../store/catalogStore";
 import { useReviewsStore } from "../../store/reviewsStore";
 import { useAuthStore } from "../../store/authStore";
 import { useOrdersStore } from "../../store/ordersStore";
+import { sanitizeBasicHtml } from "../../lib/sanitize";
 import { useCartStore } from "../../store/cartStore";
 import { useWishlistStore } from "../../store/wishlistStore";
 import { useToastStore } from "../../store/toastStore";
@@ -328,7 +329,10 @@ export default function ProductDetail() {
         <div className="py-6">
           {tab === "description" && (
             <div>
-              <p className="text-neutral-700 leading-relaxed max-w-2xl">{product.description}</p>
+              <div
+                className="max-w-2xl space-y-4 text-neutral-700 leading-relaxed [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5"
+                dangerouslySetInnerHTML={{ __html: sanitizeBasicHtml(product.description) }}
+              />
               <ul className="mt-4 space-y-1.5">
                 {product.highlights.map((h) => (
                   <li key={h} className="text-sm text-neutral-600 flex gap-2">

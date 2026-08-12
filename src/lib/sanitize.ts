@@ -16,10 +16,10 @@ export function sanitizeText(input: string): string {
   return DOMPurify.sanitize(input, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] }).trim();
 }
 
-/** For the few fields that intentionally allow basic formatting (e.g. email template bodies with line breaks). */
+/** For the few fields that intentionally allow basic formatting (e.g. email template bodies and product descriptions). */
 export function sanitizeBasicHtml(input: string): string {
   if (!input) return input;
-  return DOMPurify.sanitize(input, { ALLOWED_TAGS: ["b", "i", "em", "strong", "br", "p", "a"], ALLOWED_ATTR: ["href"] });
+  return DOMPurify.sanitize(input, { ALLOWED_TAGS: ["b", "i", "em", "strong", "br", "p", "a", "ul", "ol", "li"], ALLOWED_ATTR: ["href"] });
 }
 
 /** Sanitizes every string value in a flat object (shallow) — handy for form payloads with several free-text fields. */
