@@ -15,34 +15,40 @@ type StaticPageContent = {
 };
 
 function supportLine(settings: StoreSettings) {
+  const supportEmail = settings.supportEmail || "grailsoffcl@gmail.com";
+  const supportPhone = settings.supportPhone || "8446088292";
   const parts = [
-    settings.supportEmail ? `email ${settings.supportEmail}` : "",
-    settings.supportPhone ? `call ${settings.supportPhone}` : "",
-    settings.whatsappNumber ? `WhatsApp ${settings.whatsappNumber}` : "",
+    supportEmail ? `email ${supportEmail}` : "",
+    supportPhone ? `call ${supportPhone}` : "",
   ].filter(Boolean);
 
   return parts.length ? parts.join(", or ") : "use our official support channel";
 }
 
-function pages(settings: StoreSettings): Record<string, StaticPageContent> {
-  const brand = settings.brandName || "our store";
+function pages(): Record<string, StaticPageContent> {
+  const brand = "Grails Official";
+  const email = "grailsoffcl@gmail.com";
+  const phone = "8446088292";
 
   return {
     "/about": {
-      title: "About Us",
-      description: `Learn more about ${brand}, our product standards, and our shopping experience.`,
+      title: "About Grails Official",
+      description: `Learn more about ${brand}, our sneaker standards, and our shopping experience.`,
       sections: [
         {
           paragraphs: [
-            `${brand} focuses on carefully selected fashion and lifestyle products that balance style, comfort, and reliability.`,
-            "We choose products that fit naturally into everyday use, from shoes and accessories to apparel and other curated items.",
+            "At Grails Official, sneakers are more than footwear - they are a part of personal style, culture, and self-expression.",
+            "We focus on bringing a carefully curated collection of premium-quality sneakers and streetwear-inspired products designed for sneaker enthusiasts across India.",
+            "Our collection is built around style, comfort, and quality. Instead of chasing every trend, we carefully select products that offer the perfect balance of design, durability, and everyday wearability.",
           ],
         },
         {
-          heading: "Our Approach",
+          heading: "Quality And Experience",
           paragraphs: [
-            "Every product is checked before dispatch so customers receive items in proper condition. Our goal is to keep the shopping experience clear, dependable, and easy to trust.",
-            "We believe good style should be simple to choose and easy to wear. Browse carefully, choose confidently, and enjoy what you receive.",
+            "Every product undergoes a quality inspection before dispatch to ensure consistency and customer satisfaction.",
+            "We believe shopping should be simple, transparent, and reliable. From browsing to delivery, our goal is to provide a smooth experience that customers can trust.",
+            "Whether you're looking for iconic sneaker silhouettes, everyday essentials, or the latest trends, Grails Official is committed to helping you find products that match your style and confidence.",
+            "Find your style with Grails Official.",
           ],
         },
       ],
@@ -52,9 +58,18 @@ function pages(settings: StoreSettings): Record<string, StaticPageContent> {
       description: `Contact ${brand} for order, product, delivery, and support questions.`,
       sections: [
         {
+          heading: "Contact Information",
           paragraphs: [
-            "Need help with an order, product sizing, payment, delivery, exchange request, or any other support question? Our team is here to help.",
-            `For support, please ${supportLine(settings)}.`,
+            "Grails Official",
+            `Email: ${email}`,
+            `Phone: ${phone}`,
+            "Location: Adajan, Surat, Gujarat, India",
+          ],
+        },
+        {
+          heading: "Customer Support",
+          paragraphs: [
+            "For order updates, product inquiries, and support requests, customers may contact us through email or phone during business hours.",
           ],
         },
       ],
@@ -65,17 +80,19 @@ function pages(settings: StoreSettings): Record<string, StaticPageContent> {
       sections: [
         {
           paragraphs: [
-            `${brand} may use a Semi COD confirmation process instead of full Cash on Delivery. This helps reduce fake orders, refused deliveries, and unnecessary courier penalties.`,
-            "For COD orders, a small advance payment may be required to confirm the order. Once confirmed, the order is packed and shipped, and the remaining amount can be paid at delivery.",
+            "At Grails Official, we offer Cash on Delivery on eligible orders across India.",
+            "To maintain a reliable ordering process and reduce fake orders, certain orders may require confirmation before dispatch.",
+            "Customers are requested to place COD orders only when they intend to accept the delivery.",
+            "For faster processing and quicker dispatch, prepaid orders are recommended.",
+            "COD availability may vary depending on delivery location and courier serviceability.",
           ],
         },
         {
-          heading: "Important COD Terms",
-          bullets: [
-            "The advance amount confirms the purchase and reserves the product for you.",
-            "If a COD order is cancelled or refused after confirmation, the advance amount is handled according to our cancellation and return policy.",
-            "Customers should place COD orders only when they are ready to accept the item at delivery.",
-            "Prepaid orders are recommended for a faster and smoother experience.",
+          heading: "COD Support",
+          paragraphs: [
+            "For support regarding COD orders, contact:",
+            email,
+            phone,
           ],
         },
       ],
@@ -127,52 +144,43 @@ function pages(settings: StoreSettings): Record<string, StaticPageContent> {
       description: `Read how ${brand} collects, uses, and protects customer information.`,
       sections: [
         {
-          paragraphs: [
-            `At ${brand}, we value your privacy and are committed to protecting your personal information when you browse our website, contact us, or place an order.`,
-          ],
-        },
-        {
           heading: "Information We Collect",
-          bullets: ["Name", "Phone number", "Email address", "Shipping and billing address", "Order details"],
+          bullets: ["Name", "Email", "Phone Number", "Shipping Address", "Order Information"],
         },
         {
-          heading: "How We Use Your Information",
+          heading: "How We Use Data",
           bullets: [
-            "Process, confirm, and deliver orders.",
-            "Share order updates and provide support.",
-            "Improve our services and customer experience.",
-            "Prevent fraud, misuse, and fake orders.",
+            "Order processing",
+            "Customer support",
+            "Fraud prevention",
+            "Website improvements",
           ],
         },
         {
-          heading: "Payment Information",
+          heading: "Payment Security",
           paragraphs: [
-            `${brand} does not store customer card or payment details. Payments are handled through secure third-party payment providers where applicable.`,
+            "Grails Official does not store payment card details.",
+            "Payments are processed through secure third-party providers.",
           ],
         },
         {
-          heading: "Data Protection And Sharing",
+          heading: "Cookies And Analytics",
           paragraphs: [
-            "We take reasonable steps to protect customer information from unauthorized access, misuse, or disclosure.",
-            "We do not sell personal information. Information is shared only where needed, such as with delivery partners for shipping and payment providers for processing transactions.",
+            "The website may use cookies and analytics tools to improve user experience and measure traffic.",
           ],
         },
         {
-          heading: "Cookies And Website Usage",
+          heading: "Data Sharing",
           paragraphs: [
-            "Our website may use basic cookies or analytics tools to improve browsing, remember preferences, understand traffic, and maintain a better shopping experience.",
+            "Customer data is only shared with payment providers and delivery partners when required to complete an order.",
+            "Customer information is never sold to third parties.",
           ],
         },
         {
-          heading: "Customer Responsibility",
+          heading: "Contact",
           paragraphs: [
-            "Customers are responsible for providing accurate contact and delivery information. Incorrect details may result in delays or delivery issues.",
-          ],
-        },
-        {
-          heading: "Policy Updates",
-          paragraphs: [
-            `${brand} may update this Privacy Policy when needed. Any changes will be reflected on this page.`,
+            email,
+            phone,
           ],
         },
       ],
@@ -189,73 +197,51 @@ function pages(settings: StoreSettings): Record<string, StaticPageContent> {
         {
           heading: "Product Information And Quality",
           bullets: [
-            "All products are checked and inspected before dispatch.",
-            "Minor variation in color, finish, or appearance may occur due to lighting, photography, or screen differences.",
-            "Some products may be imported or sourced from independent suppliers and may not be sourced from official brand representatives.",
+            "Products are quality checked before dispatch.",
+            "Minor variations may occur due to lighting and photography.",
+            "Product images are for representation purposes.",
           ],
         },
         {
-          heading: "Order Confirmation And Payment",
+          heading: "Payment And Orders",
           bullets: [
-            "An advance payment may be required to confirm selected orders, including COD orders.",
-            "Orders without required confirmation or advance payment may not be processed or shipped.",
-            "For COD orders, the remaining balance is payable at delivery.",
-            "For prepaid orders, full payment must be completed before dispatch.",
-            `${brand} does not store or save customer payment details.`,
-          ],
-        },
-        {
-          heading: "Return Policy",
-          paragraphs: [
-            "Returns are accepted for eligible products and are processed according to our cancellation, return, and exchange policy. Customers should review the policy and contact support if they have a legitimate return or exchange request.",
-          ],
-        },
-        {
-          heading: "Exchange Policy",
-          bullets: [
-            "Exchange is allowed only for genuine issues and is subject to approval and verification.",
-            "Exchange requests must be raised within 48 hours of delivery.",
-            "The product must be unused, unworn, undamaged, and in original condition unless it arrived damaged or incorrect.",
-            "All tags, accessories, box, packaging, and labels should be intact when possible.",
-            "A complete unboxing video may be required for verification.",
-            "Exchange is allowed only once per order.",
-            "Refunds are provided as per the return policy and applicable laws.",
-          ],
-        },
-        {
-          heading: "Special Condition For Watches",
-          paragraphs: [
-            "For watches and similar products, protective plastic on the strap, dial, or body should remain intact. If removed, the product may be treated as used and exchange may be rejected or deductions may apply.",
-          ],
-        },
-        {
-          heading: "Exchange Shipping",
-          paragraphs: [
-            "Reverse pickup may not be available. Customers may need to courier the product back for exchange after approval from support.",
+            "Orders must be confirmed before processing.",
+            "Grails Official reserves the right to cancel suspicious or fraudulent orders.",
+            "Incorrect pricing due to technical errors may be cancelled and refunded.",
           ],
         },
         {
           heading: "Shipping And Delivery",
-          paragraphs: [
-            "Delivery timelines are estimates and may vary due to courier delays, weather, operational issues, customs, or other external factors. We are not responsible for delays caused by courier partners.",
-          ],
-        },
-        {
-          heading: "Guarantee And Warranty",
-          paragraphs: [
-            `${brand} does not provide a separate guarantee or warranty unless clearly mentioned on the product page. Each product is inspected before dispatch to ensure proper quality.`,
+          bullets: [
+            "Delivery timelines are estimates.",
+            "Delays caused by courier companies are outside our control.",
           ],
         },
         {
           heading: "Limitation Of Liability",
           paragraphs: [
-            "We are not liable for indirect or consequential damages. Any liability, where applicable, is limited to the product value paid.",
+            "Grails Official's liability is limited to the amount paid for the product.",
           ],
         },
         {
           heading: "Policy Updates",
           paragraphs: [
-            `${brand} may update these terms at any time. Updated policies apply once posted on this website.`,
+            "Grails Official may update policies without prior notice.",
+          ],
+        },
+        {
+          heading: "Contact And Support",
+          paragraphs: [
+            `Email: ${email}`,
+            `Phone: ${phone}`,
+            "Location: Adajan, Surat, Gujarat",
+          ],
+        },
+        {
+          heading: "Warranty Disclaimer",
+          paragraphs: [
+            "Grails Official does not provide manufacturer warranties unless explicitly mentioned on the product page.",
+            "Products are quality checked before dispatch.",
           ],
         },
       ],
@@ -266,14 +252,39 @@ function pages(settings: StoreSettings): Record<string, StaticPageContent> {
       sections: [
         {
           paragraphs: [
-            "Shipping charges and delivery estimates are calculated during checkout based on the cart value, delivery location, and selected shipping method.",
-            "Delivery timelines are estimates and may change due to courier delays, weather, customs, or operational factors outside our control.",
+            "Grails Official ships products across India.",
           ],
         },
         {
-          heading: "Order Tracking",
+          heading: "Processing Time",
           paragraphs: [
-            "Tracking details are shared when available after dispatch. Customers should provide accurate contact and address information to avoid delivery issues.",
+            "Orders are typically processed within 1-3 business days.",
+          ],
+        },
+        {
+          heading: "Delivery Time",
+          paragraphs: [
+            "Metro Cities: 3-7 business days",
+            "Other Locations: 5-10 business days",
+          ],
+        },
+        {
+          heading: "Delays",
+          paragraphs: [
+            "Delivery timelines may vary due to courier delays, weather conditions, public holidays, or other external factors.",
+          ],
+        },
+        {
+          heading: "Shipping Charges",
+          paragraphs: [
+            "Any applicable shipping charges will be displayed during checkout.",
+          ],
+        },
+        {
+          heading: "Support",
+          paragraphs: [
+            email,
+            phone,
           ],
         },
       ],
@@ -284,8 +295,10 @@ function pages(settings: StoreSettings): Record<string, StaticPageContent> {
 export default function StaticPage() {
   const location = useLocation();
   const settings = useCMSStore((s) => s.settings);
+  const brand = "Grails Official";
   const pagePath = location.pathname === "/cod" ? "/cash-on-delivery" : location.pathname;
-  const page = pages(settings)[pagePath] ?? pages(settings)["/about"];
+  const allPages = pages();
+  const page = allPages[pagePath] ?? allPages["/about"];
 
   useSEO({
     title: page.title,
@@ -294,37 +307,39 @@ export default function StaticPage() {
   });
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16">
-      <div className="space-y-4">
-        <p className="font-label text-sm uppercase tracking-wider text-[var(--color-primary)]">{settings.brandName}</p>
-        <h1 className="font-display text-4xl sm:text-5xl text-neutral-900">{page.title}</h1>
-        <p className="text-neutral-500 leading-7">{page.description}</p>
-      </div>
+    <div className="bg-[#0B0B0B] px-4 py-14 text-[#D1D5DB] sm:px-6 sm:py-20">
+      <div className="mx-auto max-w-[900px]">
+        <div className="space-y-5">
+          <p className="font-label text-sm uppercase tracking-wider text-[var(--color-primary)]">{brand}</p>
+          <h1 className="font-display text-4xl text-white sm:text-5xl">{page.title}</h1>
+          <p className="max-w-3xl text-base leading-8 text-[#9CA3AF] sm:text-lg">{page.description}</p>
+        </div>
 
-      <div className="mt-10 space-y-9 text-neutral-700 leading-8">
-        {page.sections.map((section, index) => (
-          <section key={`${section.heading ?? "section"}-${index}`} className="space-y-4">
-            {section.heading && <h2 className="font-display text-2xl text-neutral-900">{section.heading}</h2>}
-            {section.paragraphs?.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-            {section.bullets && (
-              <ul className="list-disc space-y-2 pl-5">
-                {section.bullets.map((bullet) => (
-                  <li key={bullet}>{bullet}</li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ))}
-      </div>
+        <div className="mt-12 space-y-12 text-base leading-8 text-[#D1D5DB] sm:text-lg">
+          {page.sections.map((section, index) => (
+            <section key={`${section.heading ?? "section"}-${index}`} className="space-y-5">
+              {section.heading && <h2 className="font-display text-2xl text-white sm:text-3xl">{section.heading}</h2>}
+              {section.paragraphs?.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+              {section.bullets && (
+                <ul className="list-disc space-y-3 pl-5 marker:text-[var(--color-primary)]">
+                  {section.bullets.map((bullet) => (
+                    <li key={bullet}>{bullet}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ))}
+        </div>
 
-      <div className="mt-10 rounded-lg bg-neutral-50 p-5 text-sm text-neutral-600">
-        <p className="font-medium text-neutral-900">Need help?</p>
-        <p className="mt-2">For questions about this page, please {supportLine(settings)}.</p>
-        <Link to="/faq" className="mt-4 inline-flex text-[var(--color-primary)] font-medium">
-          Visit FAQs
-        </Link>
+        <div className="mt-12 rounded-lg border border-white/10 bg-white/[0.04] p-5 text-sm text-[#9CA3AF]">
+          <p className="font-medium text-white">Need help?</p>
+          <p className="mt-2">For questions about this page, please {supportLine(settings)}.</p>
+          <Link to="/faq" className="mt-4 inline-flex font-medium text-[var(--color-primary)]">
+            Visit FAQs
+          </Link>
+        </div>
       </div>
     </div>
   );
