@@ -5,7 +5,6 @@ import { useCatalogStore } from "../../store/catalogStore";
 import { useReviewsStore } from "../../store/reviewsStore";
 import { useAuthStore } from "../../store/authStore";
 import { useOrdersStore } from "../../store/ordersStore";
-import { sanitizeBasicHtml } from "../../lib/sanitize";
 import { useCartStore } from "../../store/cartStore";
 import { useWishlistStore } from "../../store/wishlistStore";
 import { useToastStore } from "../../store/toastStore";
@@ -17,6 +16,20 @@ import { formatDate, formatINR } from "../../lib/format";
 import { useSEO, SITE_URL } from "../../lib/useSEO";
 import { createWhatsAppUrl } from "../../lib/whatsapp";
 import { getVisibleProducts } from "../../lib/catalogVisibility";
+
+function cleanDescriptionText(description: string) {
+  return description
+    .replace(/<\/p>\s*<p>/gi, "\n\n")
+    .replace(/<p>/gi, "")
+    .replace(/<\/p>/gi, "\n\n")
+    .replace(/<ul>|<ol>/gi, "\n")
+    .replace(/<\/ul>|<\/ol>/gi, "\n")
+    .replace(/<li>/gi, "• ")
+    .replace(/<\/li>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
 
 export default function ProductDetail() {
   const { slug } = useParams();
@@ -329,10 +342,7 @@ export default function ProductDetail() {
         <div className="py-6">
           {tab === "description" && (
             <div>
-              <div
-                className="max-w-2xl space-y-4 text-neutral-700 leading-relaxed [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5"
-                dangerouslySetInnerHTML={{ __html: sanitizeBasicHtml(product.description) }}
-              />
+              <p className="max-w-2xl whitespace-pre-line text-neutral-700 leading-relaxed">{cleanDescriptionText(product.description)}</p>
               <ul className="mt-4 space-y-1.5">
                 {product.highlights.map((h) => (
                   <li key={h} className="text-sm text-neutral-600 flex gap-2">

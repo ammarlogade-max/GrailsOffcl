@@ -2,7 +2,7 @@ import { create } from "zustand";
 import type { Product, Category, Collection } from "../data/types";
 import { supabase } from "../lib/supabase";
 import { isUuid } from "../lib/isUuid";
-import { sanitizeBasicHtml, sanitizeText } from "../lib/sanitize";
+import { sanitizeText } from "../lib/sanitize";
 import { products as seedProducts } from "../../scripts/seed-data/products";
 import { categories as seedCategories } from "../../scripts/seed-data/categories";
 import { collections as seedCollections } from "../../scripts/seed-data/collections";
@@ -178,7 +178,7 @@ export const useCatalogStore = create<CatalogState>()(
       const product: Product = {
         ...rawProduct,
         name: sanitizeText(rawProduct.name),
-        description: sanitizeBasicHtml(rawProduct.description),
+        description: sanitizeText(rawProduct.description),
         highlights: rawProduct.highlights.map(sanitizeText),
         material: sanitizeText(rawProduct.material),
         shippingInfo: sanitizeText(rawProduct.shippingInfo),

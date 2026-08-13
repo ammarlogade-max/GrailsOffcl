@@ -13,6 +13,7 @@ type ReportSample = {
   name: string;
   before: string | null;
   after: string;
+  reason: "blank" | "html_tags" | "standardized_spacing";
 };
 
 function parseEnvFile(filePath: string) {
@@ -33,34 +34,37 @@ function parseEnvFile(filePath: string) {
     }, {} as Record<string, string>);
 }
 
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 function hasDescription(product: ProductRow) {
   return Boolean(product.description && product.description.trim());
 }
 
+function hasLiteralHtmlTags(product: ProductRow) {
+  return Boolean(product.description && (/<\/?(p|ul|ol|li)\b/i.test(product.description) || /&lt;\/?(p|ul|ol|li)\b/i.test(product.description)));
+}
+
+function hasStandardizedDescription(product: ProductRow) {
+  const description = product.description || "";
+  return (
+    description.includes("features premium materials, superior comfort, and iconic styling.") &&
+    description.includes("Every pair comes with:") &&
+    description.includes("Original Box") &&
+    description.includes("Fast shipping and secure packaging from Grail's Official.")
+  );
+}
+
 function buildStandardDescription(productName: string) {
-  const name = escapeHtml(productName.trim());
-  return [
-    `<p>The ${name} features premium materials, superior comfort, and iconic styling. Designed for everyday wear with excellent durability and attention to detail. This premium sneaker combines a polished look with reliable support for long days on the move. The carefully crafted construction helps keep feet secure and comfortable while maintaining shape and performance through everyday use.</p>`,
-    "<p>Every pair comes with:</p>",
-    "<ul>",
-    "<li>Original Box</li>",
-    "<li>Butter Paper</li>",
-    "<li>Extra Shoe Laces</li>",
-    "<li>Keychain</li>",
-    "<li>OG Shoe Bag</li>",
-    "<li>Surprise Gift</li>",
-    "</ul>",
-    "<p>Cash on Delivery available across India. Fast shipping and secure packaging from Grail's Official.</p>",
-  ].join("\n");
+  const name = productName.trim();
+  return `The ${name} features premium materials, superior comfort, and iconic styling. Designed for everyday wear with excellent durability and attention to detail. This premium sneaker combines a polished look with reliable support for long days on the move. The carefully crafted construction helps keep feet secure and comfortable while maintaining shape and performance through everyday use.
+
+Every pair comes with:
+• Original Box
+• Butter Paper
+• Extra Shoe Laces
+• Keychain
+• OG Shoe Bag
+• Surprise Gift
+
+Cash on Delivery available across India. Fast shipping and secure packaging from Grail's Official.`;
 }
 
 async function main() {
@@ -116,7 +120,7 @@ async function main() {
     }
     const currentRows = (await checkResponse.json()) as ProductRow[];
     const current = currentRows[0];
-    if (!current || hasDescription(current)) return [];
+    if (!current || (hasDescription(current) && !hasLiteralHtmlTags(current) && !hasStandardizedDescription(current))) return [];
 
     const url = new URL(`${baseUrl}/rest/v1/products`);
     url.searchParams.set("id", `eq.${id}`);
@@ -136,11 +140,16 @@ async function main() {
 
   const products = await fetchProducts();
   let added = 0;
+  let repaired = 0;
   let skipped = 0;
   let sample: ReportSample | null = null;
 
   for (const product of products) {
-    if (hasDescription(product)) {
+    const needsRepair = hasLiteralHtmlTags(product);
+    const needsSpacingFix = !needsRepair && hasStandardizedDescription(product);
+    const isBlank = !hasDescription(product);
+
+    if (!isBlank && !needsRepair && !needsSpacingFix) {
       skipped += 1;
       continue;
     }
@@ -149,9 +158,10 @@ async function main() {
     const after = buildStandardDescription(product.name);
     const updated = await updateDescription(product.id, after);
     if (updated.length) {
-      added += 1;
+      if (isBlank) added += 1;
+      else repaired += 1;
       if (!sample) {
-        sample = { id: product.id, name: product.name, before, after };
+        sample = { id: product.id, name: product.name, before, after, reason: isBlank ? "blank" : needsRepair ? "html_tags" : "standardized_spacing" };
       }
     } else {
       skipped += 1;
@@ -160,6 +170,7 @@ async function main() {
 
   console.log(`Total products scanned: ${products.length}`);
   console.log(`Total descriptions added: ${added}`);
+  console.log(`Total descriptions repaired: ${repaired}`);
   console.log(`Total products skipped: ${skipped}`);
   if (sample) {
     console.log("Sample before/after record:");
