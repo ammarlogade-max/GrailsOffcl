@@ -66,7 +66,7 @@ export default function Home() {
   }, []);
 
   return (
-    <div>
+    <div className="overflow-x-hidden">
       <HeroSection hero={hero} />
 
       {/* TRUST STRIP */}
@@ -89,20 +89,30 @@ export default function Home() {
       {/* CATEGORIES */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
         <SectionHeader eyebrow="Shop by" title="Categories" subtitle="Find your perfect fit" />
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+        <div className="grid grid-cols-3 gap-3 overflow-hidden sm:grid-cols-6">
           {categories.filter((c) => c.active).map((c) => {
             const iconIsImage = isValidImageUrl(c.icon);
-            const iconText = iconIsImage ? c.icon : "👟";
+            const iconText = c.name.slice(0, 2);
             return (
-              <Link key={c.id} to={`/products?category=${c.slug}`} className="flex flex-col items-center gap-2 group">
+              <Link key={c.id} to={`/products?category=${c.slug}`} className="group flex min-w-0 flex-col items-center gap-2 overflow-hidden">
                 <div className="w-full aspect-square rounded-xl bg-neutral-100 flex items-center justify-center text-3xl group-hover:bg-[var(--color-primary)]/10 transition-colors border border-neutral-200 overflow-hidden">
                   {iconIsImage ? (
-                    <img src={c.icon} alt={`${c.name} icon`} className="w-full h-full object-cover" />
+                    <img
+                      src={c.icon}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      className="block h-full w-full object-cover"
+                      onError={(event) => {
+                        event.currentTarget.hidden = true;
+                      }}
+                    />
                   ) : (
                     <span>{iconText}</span>
                   )}
                 </div>
-                <span className="text-xs sm:text-sm font-medium text-center">{c.name}</span>
+                <span className="max-w-full break-words text-center text-xs font-medium leading-tight sm:text-sm">{c.name}</span>
               </Link>
             );
           })}

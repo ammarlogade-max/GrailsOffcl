@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ImageOff } from "lucide-react";
 
 interface ProductImageProps {
@@ -14,7 +15,9 @@ interface ProductImageProps {
  * and admin preview shares the same aspect ratio and lighting feel.
  */
 export default function ProductImage({ src, alt, className = "", eager = false }: ProductImageProps) {
-  if (!src) {
+  const [failed, setFailed] = useState(false);
+
+  if (!src || failed) {
     return (
       <div className={`w-full h-full bg-neutral-100 flex items-center justify-center text-neutral-300 ${className}`}>
         <ImageOff size={20} />
@@ -27,6 +30,7 @@ export default function ProductImage({ src, alt, className = "", eager = false }
       alt={alt}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
+      onError={() => setFailed(true)}
       className={`w-full h-full object-cover bg-neutral-100 ${className}`}
     />
   );
