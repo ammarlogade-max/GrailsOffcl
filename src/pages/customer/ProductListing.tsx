@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useCatalogStore } from "../../store/catalogStore";
 import ProductGrid from "../../components/customer/ProductGrid";
@@ -13,12 +13,14 @@ function isValidImageUrl(value: string | undefined): value is string {
 }
 
 export default function ProductListing() {
-  const { slug } = useParams();
+  const { slug, categorySlug: categoryRouteSlug } = useParams();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { products, categories, collections, } = useCatalogStore();
   const [showFilters, setShowFilters] = useState(false);
 
-  const categorySlug = searchParams.get("category");
+  const queryCategorySlug = searchParams.get("category");
+  const categorySlug = categoryRouteSlug || queryCategorySlug;
   const rawQuery = searchParams.get("q") ?? "";
   const q = rawQuery.toLowerCase();
   const focusSearch = searchParams.get("focus") === "1";
@@ -51,6 +53,8 @@ export default function ProductListing() {
 
   const pageTitle = collection?.name || category?.name || (q ? `Search: "${q}"` : "All Products");
   const [searchQuery, setSearchQuery] = useState(q || "");
+  const canonicalPath = slug ? `/collections/${slug}` : category ? `/category/${category.slug}` : "/products";
+  const isCanonicalListingView = !q && !filter && sort === "relevance" && (!category || Boolean(categoryRouteSlug));
 
   useEffect(() => {
     setSearchQuery(q || "");
@@ -74,18 +78,24 @@ export default function ProductListing() {
     });
   }
 
+  function openCategory(nextSlug?: string) {
+    if (nextSlug) navigate(`/category/${nextSlug}`);
+    else navigate("/products");
+    setShowFilters(false);
+  }
+
   useSEO({
     title: pageTitle,
     description: collection?.description || category?.description || `Shop ${pageTitle.toLowerCase()} at Grail's Official — premium UA sneakers with COD and reliable shipping.`,
-    path: slug ? `/collections/${slug}` : categorySlug ? `/products?category=${categorySlug}` : "/products",
-    index: !q, // search-result pages are noindex; category/collection pages are indexable
+    path: canonicalPath,
+    index: isCanonicalListingView,
     jsonLd: {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
         { "@type": "ListItem", position: 2, name: "Products", item: `${SITE_URL}/products` },
-        ...(collection || category ? [{ "@type": "ListItem", position: 3, name: pageTitle, item: `${SITE_URL}${slug ? `/collections/${slug}` : `/products?category=${categorySlug}`}` }] : []),
+        ...(collection || category ? [{ "@type": "ListItem", position: 3, name: pageTitle, item: `${SITE_URL}${canonicalPath}` }] : []),
       ],
     },
   });
@@ -100,7 +110,7 @@ export default function ProductListing() {
         <h4 className="font-label text-sm tracking-wide mb-3">Category</h4>
         <div className="space-y-1.5 text-sm">
           <button
-            onClick={() => setSearchParams((p) => { p.delete("category"); return p; })}
+            onClick={() => openCategory()}
             className={`block ${!categorySlug ? "text-[var(--color-primary)] font-medium" : "text-neutral-600"}`}
           >
             All
@@ -111,7 +121,7 @@ export default function ProductListing() {
             return (
               <button
                 key={c.id}
-                onClick={() => setSearchParams((p) => { p.set("category", c.slug); return p; })}
+                onClick={() => openCategory(c.slug)}
                 className={`flex items-center gap-2 ${categorySlug === c.slug ? "text-[var(--color-primary)] font-medium" : "text-neutral-600"}`}
               >
                 {iconIsImage ? (

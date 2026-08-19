@@ -70,6 +70,7 @@ export default function App() {
         <Route element={<CustomerLayout />}>
           <Route path="/" element={<Home />} />
           <Route path="/products" element={<ProductListing />} />
+          <Route path="/category/:categorySlug" element={<ProductListing />} />
           <Route path="/collections/:slug" element={<ProductListing />} />
           <Route path="/product/:slug" element={<ProductDetail />} />
           <Route path="/cart" element={<Cart />} />

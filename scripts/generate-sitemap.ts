@@ -19,7 +19,6 @@ const PUBLIC_STATIC_PATHS = [
   "/privacy-policy",
   "/terms",
   "/shipping-policy",
-  "/track",
 ];
 
 const PRIVATE_OR_UTILITY_PATHS = [
@@ -31,6 +30,8 @@ const PRIVATE_OR_UTILITY_PATHS = [
   "/register",
   "/order-success",
   "/wishlist",
+  "/track",
+  "/auth",
 ];
 
 function loadDotEnvFile(filePath: string) {
@@ -69,13 +70,14 @@ function toAbsoluteUrl(siteUrl: string, route: string) {
 function isPublicInternalPath(url: string | null | undefined) {
   if (!url || !url.startsWith("/")) return false;
   if (url.startsWith("//")) return false;
+  if (url.includes("?") || url.includes("#")) return false;
   return !PRIVATE_OR_UTILITY_PATHS.some((pathPrefix) => url === pathPrefix || url.startsWith(`${pathPrefix}/`));
 }
 
 function canonicalPath(url: string) {
-  const [pathname, search = ""] = url.split("?");
+  const [pathname] = url.split("?");
   const normalizedPath = pathname === "" ? "/" : pathname.replace(/\/+$/, "") || "/";
-  return search ? `${normalizedPath}?${search}` : normalizedPath;
+  return normalizedPath;
 }
 
 function urlEntry(siteUrl: string, route: string, options: { lastmod?: string | null; priority?: string; changefreq?: string } = {}) {
@@ -156,7 +158,7 @@ async function main() {
     }
   }
 
-  for (const category of categories) addRoute(`/products?category=${encodeURIComponent(category.slug)}`, { lastmod: category.updated_at, priority: "0.8" });
+  for (const category of categories) addRoute(`/category/${encodeURIComponent(category.slug)}`, { lastmod: category.updated_at, priority: "0.8" });
   for (const collection of collections) addRoute(`/collections/${encodeURIComponent(collection.slug)}`, { lastmod: collection.updated_at, priority: "0.8" });
   for (const product of products) addRoute(`/product/${encodeURIComponent(product.slug)}`, { lastmod: product.updated_at, priority: "0.9", changefreq: "weekly" });
 

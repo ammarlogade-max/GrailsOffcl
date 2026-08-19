@@ -6,7 +6,7 @@ import type { Order } from "../../data/types";
 import { useSEO } from "../../lib/useSEO";
 
 export default function TrackOrder() {
-  useSEO({ title: "Track Your Order", index: true });
+  useSEO({ title: "Track Your Order", index: false });
 
   const orders = useOrdersStore((s) => s.orders);
   const [orderNumber, setOrderNumber] = useState("");

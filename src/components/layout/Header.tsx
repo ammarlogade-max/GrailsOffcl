@@ -46,7 +46,7 @@ export default function Header() {
 
             <nav className="hidden lg:flex items-center gap-7 font-label text-[0.95rem]">
               {categories.slice(0, 5).map((c) => (
-                <Link key={c.id} to={`/products?category=${c.slug}`} className="hover:text-[var(--color-primary)] transition-colors">
+                <Link key={c.id} to={`/category/${c.slug}`} className="hover:text-[var(--color-primary)] transition-colors">
                   {c.name}
                 </Link>
               ))}
@@ -143,7 +143,7 @@ export default function Header() {
                   ? categories.map((c) => (
                       <Link
                         key={c.id}
-                        to={`/products?category=${c.slug}`}
+                        to={`/category/${c.slug}`}
                         onClick={() => setMobileOpen(false)}
                         className="flex items-center gap-2 py-3 font-label text-base border-b border-neutral-100 text-neutral-900"
                       >

@@ -94,7 +94,7 @@ export default function Home() {
             const iconIsImage = isValidImageUrl(c.icon);
             const iconText = c.name.slice(0, 2);
             return (
-              <Link key={c.id} to={`/products?category=${c.slug}`} className="group flex min-w-0 flex-col items-center gap-2 overflow-hidden">
+              <Link key={c.id} to={`/category/${c.slug}`} className="group flex min-w-0 flex-col items-center gap-2 overflow-hidden">
                 <div className="w-full aspect-square rounded-xl bg-neutral-100 flex items-center justify-center text-3xl group-hover:bg-[var(--color-primary)]/10 transition-colors border border-neutral-200 overflow-hidden">
                   {iconIsImage ? (
                     <img

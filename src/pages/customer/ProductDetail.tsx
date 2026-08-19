@@ -16,6 +16,8 @@ import { formatDate, formatINR } from "../../lib/format";
 import { useSEO, SITE_URL } from "../../lib/useSEO";
 import { createWhatsAppUrl } from "../../lib/whatsapp";
 import { getVisibleProducts } from "../../lib/catalogVisibility";
+import { useCMSStore } from "../../store/cmsStore";
+import type { Product } from "../../data/types";
 
 function cleanDescriptionText(description: string) {
   return description
@@ -31,10 +33,20 @@ function cleanDescriptionText(description: string) {
     .trim();
 }
 
+function productMetaDescription(product: Product, categoryName?: string) {
+  const cleanDescription = cleanDescriptionText(product.description);
+  if (product.seoDescription) return product.seoDescription;
+  if (cleanDescription) return cleanDescription.slice(0, 160);
+
+  const categoryText = categoryName ? ` in ${categoryName}` : "";
+  return `Buy ${product.name} by ${product.brand}${categoryText} at Grail's Official. Premium quality sneakers with secure packaging and Cash on Delivery across India.`;
+}
+
 export default function ProductDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { products, categories } = useCatalogStore();
+  const settings = useCMSStore((s) => s.settings);
   const visibleProducts = getVisibleProducts(products);
   const product = visibleProducts.find((p) => p.slug === slug);
   const allReviews = useReviewsStore((s) => s.reviews);
@@ -121,9 +133,13 @@ export default function ProductDetail() {
     return visibleProducts.filter((p) => p.categoryId === product.categoryId && p.id !== product.id).slice(0, 4);
   }, [visibleProducts, product]);
 
+  const productCategory = product ? categories.find((c) => c.id === product.categoryId) : undefined;
+  const description = product ? productMetaDescription(product, productCategory?.name) : undefined;
+  const productImages = product?.images.filter(Boolean) ?? [];
+
   useSEO({
-    title: product ? product.name : "Product Not Found",
-    description: product ? (product.seoDescription || product.description.slice(0, 160)) : undefined,
+    title: product ? (product.seoTitle || product.name) : "Product Not Found",
+    description,
     image: product?.images[0],
     path: product ? `/product/${product.slug}` : undefined,
     type: "product",
@@ -134,16 +150,17 @@ export default function ProductDetail() {
             "@context": "https://schema.org",
             "@type": "Product",
             name: product.name,
-            image: product.images,
-            description: product.description,
-            sku: product.sku,
+            image: productImages,
+            description,
+            ...(product.sku ? { sku: product.sku } : {}),
             brand: { "@type": "Brand", name: product.brand },
             offers: {
               "@type": "Offer",
               url: `${SITE_URL}/product/${product.slug}`,
-              priceCurrency: "INR",
+              priceCurrency: settings.currencyCode || "INR",
               price: product.price,
               availability: product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+              itemCondition: "https://schema.org/NewCondition",
             },
             ...(product.numReviews > 0
               ? { aggregateRating: { "@type": "AggregateRating", ratingValue: product.avgRating, reviewCount: product.numReviews } }
@@ -154,10 +171,10 @@ export default function ProductDetail() {
             "@type": "BreadcrumbList",
             itemListElement: [
               { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-              ...(categories.find((c) => c.id === product.categoryId)
-                ? [{ "@type": "ListItem", position: 2, name: categories.find((c) => c.id === product.categoryId)!.name, item: `${SITE_URL}/products?category=${categories.find((c) => c.id === product.categoryId)!.slug}` }]
+              ...(productCategory
+                ? [{ "@type": "ListItem", position: 2, name: productCategory.name, item: `${SITE_URL}/category/${productCategory.slug}` }]
                 : []),
-              { "@type": "ListItem", position: categories.find((c) => c.id === product.categoryId) ? 3 : 2, name: product.name, item: `${SITE_URL}/product/${product.slug}` },
+              { "@type": "ListItem", position: productCategory ? 3 : 2, name: product.name, item: `${SITE_URL}/product/${product.slug}` },
             ],
           },
         ]
@@ -173,7 +190,7 @@ export default function ProductDetail() {
     );
   }
 
-  const category = categories.find((c) => c.id === product.categoryId);
+  const category = productCategory;
   const discount = Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100);
 
   function handleAddToCart(goToCheckout = false) {
@@ -191,7 +208,7 @@ export default function ProductDetail() {
       <div className="flex items-center gap-1.5 text-xs text-neutral-500 mb-5 flex-wrap">
         <Link to="/">Home</Link>
         <ChevronRight size={12} />
-        <Link to={`/products?category=${category?.slug}`}>{category?.name}</Link>
+        <Link to={category ? `/category/${category.slug}` : "/products"}>{category?.name || "Products"}</Link>
         <ChevronRight size={12} />
         <span className="text-neutral-800">{product.name}</span>
       </div>
