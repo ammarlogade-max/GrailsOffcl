@@ -166,6 +166,7 @@ Deno.serve(async (req) => {
     // pattern track_order() already uses for guest order lookups).
     let isOwner = false;
     let resolvedOwnerEmail = "";
+    let authenticatedEmailVerified = false;
     const authHeader = req.headers.get("Authorization");
     if (order.customer_id) {
       if (!authHeader) return jsonResponse({ error: "Please sign in to submit payment proof for this order" }, 401);
@@ -174,6 +175,7 @@ Deno.serve(async (req) => {
       const { data: userData } = await callerClient.auth.getUser();
       isOwner = userData?.user?.id === order.customer_id;
       resolvedOwnerEmail = normalizeEmail(userData?.user?.email || "");
+      authenticatedEmailVerified = Boolean(userData?.user?.email_confirmed_at);
     } else {
       isOwner = Boolean(
         (guest_email && order.guest_email && guest_email.toLowerCase() === order.guest_email.toLowerCase()) ||
@@ -188,13 +190,19 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Could not determine the verification email" }, 400);
     }
 
-    const { data: contactVerification } = await supabase
-      .from("order_contact_verifications")
-      .select("contact_email, verified_at")
-      .eq("order_id", order_id)
-      .maybeSingle();
-    if (!contactVerification || normalizeEmail(contactVerification.contact_email) !== resolvedOwnerEmail) {
-      return jsonResponse({ error: "Please verify the email for this order before uploading payment proof" }, 403);
+    if (order.customer_id) {
+      if (!authenticatedEmailVerified) {
+        return jsonResponse({ error: "Please verify your account email before uploading payment proof" }, 403);
+      }
+    } else {
+      const { data: contactVerification } = await supabase
+        .from("order_contact_verifications")
+        .select("contact_email, verified_at")
+        .eq("order_id", order_id)
+        .maybeSingle();
+      if (!contactVerification || normalizeEmail(contactVerification.contact_email) !== resolvedOwnerEmail) {
+        return jsonResponse({ error: "Please verify the email for this order before uploading payment proof" }, 403);
+      }
     }
 
     // Required Change #2: at most one pending proof per order. The unique
