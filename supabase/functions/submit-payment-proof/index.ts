@@ -42,6 +42,10 @@ function normalizePhone(phone: string | null | undefined) {
   return (phone || "").replace(/\D/g, "");
 }
 
+function normalizeEmail(email: string | null | undefined) {
+  return (email || "").trim().toLowerCase();
+}
+
 async function readRequestPayload(req: Request) {
   const contentType = req.headers.get("content-type") || "";
   if (contentType.includes("multipart/form-data")) {
