@@ -17,7 +17,7 @@ import { useSEO } from "../../lib/useSEO";
 export default function Checkout() {
   useSEO({ title: "Checkout", index: false });
 
-  const { lines, clear, couponCode, discountAmount } = useCartStore();
+  const { lines, buyNowLine, clear, clearBuyNow, couponCode, discountAmount } = useCartStore();
   const { products } = useCatalogStore();
   const user = useAuthStore((s) => s.user);
   const settings = useCMSStore((s) => s.settings);
@@ -37,6 +37,7 @@ export default function Checkout() {
   const [payment, setPayment] = useState<Order["paymentMethod"]>("cod");
   const [express, setExpress] = useState(false);
   const [placing, setPlacing] = useState(false);
+  const checkoutLines = buyNowLine ? [buyNowLine] : lines;
 
   // Real zone match for the selected state — same preference order as
   // place_order() itself (a zone that explicitly lists the state, else a
@@ -50,13 +51,14 @@ export default function Checkout() {
     zones.find((z) => z.active && z.states.length === 0);
   const zoneRate = matchedZone?.rates[0];
 
-  const items = lines.map((l) => ({ line: l, product: products.find((p) => p.id === l.productId) })).filter((i) => i.product);
+  const items = checkoutLines.map((l) => ({ line: l, product: products.find((p) => p.id === l.productId) })).filter((i) => i.product);
   const subtotal = items.reduce((s, i) => s + i.product!.price * i.line.quantity, 0);
+  const checkoutDiscount = buyNowLine ? 0 : discountAmount;
   const freeAbove = zoneRate?.freeAbove ?? settings.freeShippingThreshold;
   const baseShipping = zoneRate?.baseRate ?? settings.standardShippingCharge;
-  const shipping = (subtotal - discountAmount >= freeAbove ? 0 : baseShipping) + (express ? settings.expressShippingCharge : 0);
+  const shipping = (subtotal - checkoutDiscount >= freeAbove ? 0 : baseShipping) + (express ? settings.expressShippingCharge : 0);
   const codCharge = payment === "cod" && settings.codAvailable ? settings.codCharge : 0;
-  const total = subtotal - discountAmount + shipping + codCharge;
+  const total = subtotal - checkoutDiscount + shipping + codCharge;
 
   function updateField(key: string, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -81,7 +83,7 @@ export default function Checkout() {
         photo_url: i.product!.images[0],
       })),
       p_payment_method: payment,
-      p_coupon_code: couponCode,
+      p_coupon_code: buyNowLine ? null : couponCode,
       p_razorpay_order_id: null as string | null,
       p_express: express,
     };
@@ -91,7 +93,7 @@ export default function Checkout() {
     if (payment === "cod" || payment === "qr") {
       const { data: order, error } = await supabase.rpc("place_order", buildOrderPayload());
       if (error) throw error;
-      clear();
+      if (buyNowLine) clearBuyNow(); else clear();
       showToast(payment === "qr" ? "Order placed — complete your payment to confirm it." : "Order placed successfully!", "success");
       navigate(`/order-success/${order.id}`);
       return;
@@ -125,7 +127,7 @@ export default function Checkout() {
             body: { ...response, order_payload: buildOrderPayload() },
           });
           if (verifyError || verifyData?.error) throw new Error(verifyData?.error || verifyError?.message || "Payment verification failed");
-          clear();
+          if (buyNowLine) clearBuyNow(); else clear();
           showToast("Payment successful — order placed!", "success");
           navigate(`/order-success/${verifyData.order.id}`);
         } catch (err) {
@@ -182,42 +184,52 @@ export default function Checkout() {
       <form onSubmit={placeOrder} className="grid lg:grid-cols-[1fr_360px] gap-8">
         <div className="space-y-6">
           <div className="card p-5">
-            <h3 className="font-semibold mb-4">Shipping Address</h3>
+            <div className="flex items-baseline justify-between gap-3 mb-4">
+              <h3 className="font-semibold">Shipping Address</h3>
+              <span className="text-xs text-neutral-400"><span className="text-rose-600">*</span> Required</span>
+            </div>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="field-label">Full Name</label>
+                <label className="field-label">Full Name <span className="text-rose-600">*</span></label>
                 <input required value={form.name} onChange={(e) => updateField("name", e.target.value)} className="input" />
               </div>
               <div>
-                <label className="field-label">Phone Number</label>
+                <label className="field-label">Phone Number <span className="text-rose-600">*</span></label>
                 <input required value={form.phone} onChange={(e) => updateField("phone", e.target.value)} className="input" />
               </div>
               {!user && (
                 <div className="sm:col-span-2">
-                  <label className="field-label">Email (for order updates)</label>
+                  <label className="field-label">Email (for order updates) <span className="text-rose-600">*</span></label>
                   <input required type="email" value={form.email} onChange={(e) => updateField("email", e.target.value)} className="input" />
                 </div>
               )}
               <div className="sm:col-span-2">
-                <label className="field-label">Address Line 1</label>
+                <label className="field-label">Address Line 1 <span className="text-rose-600">*</span></label>
                 <input required value={form.line1} onChange={(e) => updateField("line1", e.target.value)} className="input" placeholder="House no, Street, Area" />
               </div>
               <div className="sm:col-span-2">
-                <label className="field-label">Address Line 2 (optional)</label>
+                <label className="field-label">Address Line 2 <span className="font-normal normal-case text-neutral-400">(optional)</span></label>
                 <input value={form.line2} onChange={(e) => updateField("line2", e.target.value)} className="input" placeholder="Landmark" />
               </div>
               <div>
-                <label className="field-label">City</label>
+                <label className="field-label">City <span className="text-rose-600">*</span></label>
                 <input required value={form.city} onChange={(e) => updateField("city", e.target.value)} className="input" />
               </div>
               <div>
-                <label className="field-label">State</label>
-                <select value={form.state} onChange={(e) => updateField("state", e.target.value)} className="select">
-                  {["Maharashtra", "Karnataka", "Delhi", "Gujarat", "Rajasthan", "Telangana"].map((s) => <option key={s}>{s}</option>)}
+                <label className="field-label">State <span className="text-rose-600">*</span></label>
+                <select required value={form.state} onChange={(e) => updateField("state", e.target.value)} className="select">
+                  {[
+                    "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat",
+                    "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra",
+                    "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim",
+                    "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+                    "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi",
+                    "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry",
+                  ].map((s) => <option key={s}>{s}</option>)}
                 </select>
               </div>
               <div>
-                <label className="field-label">Pincode</label>
+                <label className="field-label">Pincode <span className="text-rose-600">*</span></label>
                 <input required value={form.pincode} onChange={(e) => updateField("pincode", e.target.value)} className="input" maxLength={6} />
               </div>
             </div>
@@ -253,7 +265,7 @@ export default function Checkout() {
           )}
 
           <div className="card p-5">
-            <h3 className="font-semibold mb-4">Payment Method</h3>
+            <h3 className="font-semibold mb-4">Payment Method <span className="text-rose-600">*</span></h3>
             <div className="space-y-2.5">
               {[
                 { id: "cod" as const, label: "Cash on Delivery", desc: `Pay ₹${settings.codCharge} extra on delivery`, icon: Wallet, disabled: !settings.codAvailable },
@@ -295,7 +307,7 @@ export default function Checkout() {
           </div>
           <div className="space-y-2 text-sm border-t border-neutral-200 pt-3">
             <div className="flex justify-between"><span className="text-neutral-500">Subtotal</span><span>{formatINR(subtotal)}</span></div>
-            {discountAmount > 0 && <div className="flex justify-between text-green-600"><span>Discount ({couponCode})</span><span>-{formatINR(discountAmount)}</span></div>}
+            {checkoutDiscount > 0 && <div className="flex justify-between text-green-600"><span>Discount ({couponCode})</span><span>-{formatINR(checkoutDiscount)}</span></div>}
             <div className="flex justify-between"><span className="text-neutral-500">Shipping{express ? " (Express)" : ""}</span><span>{shipping === 0 ? "FREE" : formatINR(shipping)}</span></div>
             {codCharge > 0 && <div className="flex justify-between"><span className="text-neutral-500">COD Charge</span><span>{formatINR(codCharge)}</span></div>}
           </div>

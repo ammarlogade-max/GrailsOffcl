@@ -12,7 +12,7 @@ import { useSEO } from "../../lib/useSEO";
 export default function Cart() {
   useSEO({ title: "Your Cart", index: false });
 
-  const { lines, setQuantity, removeLine, couponCode, discountAmount, applyCoupon, removeCoupon } = useCartStore();
+  const { lines, setQuantity, removeLine, clearBuyNow, couponCode, discountAmount, applyCoupon, removeCoupon } = useCartStore();
   const { products } = useCatalogStore();
   const settings = useCMSStore((s) => s.settings);
   const showToast = useToastStore((s) => s.show);
@@ -125,7 +125,7 @@ export default function Cart() {
           <div className="border-t border-neutral-200 mt-3 pt-3 flex justify-between font-semibold">
             <span>Total</span><span>{formatINR(total)}</span>
           </div>
-          <button onClick={() => navigate("/checkout")} className="btn btn-primary w-full mt-5">Proceed to Checkout</button>
+          <button onClick={() => { clearBuyNow(); navigate("/checkout"); }} className="btn btn-primary w-full mt-5">Proceed to Checkout</button>
           <Link to="/products" className="block text-center text-sm text-neutral-500 mt-3 hover:text-neutral-800">Continue Shopping</Link>
         </div>
       </div>

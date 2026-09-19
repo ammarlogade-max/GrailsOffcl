@@ -109,6 +109,7 @@ export default function ProductDetail() {
     }
   }
   const addItem = useCartStore((s) => s.addItem);
+  const setBuyNow = useCartStore((s) => s.setBuyNow);
   const isWishlisted = useWishlistStore((s) => (product ? s.isWishlisted(product.id) : false));
   const toggleWishlist = useWishlistStore((s) => s.toggle);
   const showToast = useToastStore((s) => s.show);
@@ -198,9 +199,13 @@ export default function ProductDetail() {
       showToast("Please select a size", "error");
       return;
     }
+    if (goToCheckout) {
+      setBuyNow({ productId: product!.id, size, color, quantity: qty });
+      navigate("/checkout");
+      return;
+    }
     addItem(product!, size, color, qty);
     showToast("Added to cart!", "success");
-    if (goToCheckout) navigate("/checkout");
   }
 
   return (

@@ -18,9 +18,12 @@ export interface CartCouponItem {
 
 interface CartState {
   lines: CartLine[];
+  buyNowLine: CartLine | null;
   couponCode: string | null;
   discountAmount: number;
   addItem: (product: Product, size: number, color: string, qty?: number) => void;
+  setBuyNow: (line: CartLine) => void;
+  clearBuyNow: () => void;
   removeLine: (productId: string, size: number, color: string) => void;
   setQuantity: (productId: string, size: number, color: string, qty: number) => void;
   /** Validates server-side via the validate_coupon RPC. Takes per-line subtotals so category/product-scoped coupons only discount the matching items. */
@@ -33,6 +36,7 @@ export const useCartStore = create<CartState>()(
   persist(
     (set) => ({
       lines: [],
+      buyNowLine: null,
       couponCode: null,
       discountAmount: 0,
       addItem: (product, size, color, qty = 1) =>
@@ -47,6 +51,8 @@ export const useCartStore = create<CartState>()(
           }
           return { lines: [...s.lines, { productId: product.id, size, color, quantity: qty }] };
         }),
+      setBuyNow: (line) => set({ buyNowLine: line }),
+      clearBuyNow: () => set({ buyNowLine: null }),
       removeLine: (productId, size, color) =>
         set((s) => ({
           lines: s.lines.filter((l) => !(l.productId === productId && l.size === size && l.color === color)),
@@ -74,7 +80,7 @@ export const useCartStore = create<CartState>()(
         return { success: true, message: "Coupon applied" };
       },
       removeCoupon: () => set({ couponCode: null, discountAmount: 0 }),
-      clear: () => set({ lines: [], couponCode: null, discountAmount: 0 }),
+      clear: () => set({ lines: [], buyNowLine: null, couponCode: null, discountAmount: 0 }),
     }),
     { name: "urbankicks-cart" }
   )
