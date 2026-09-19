@@ -140,7 +140,7 @@ Deno.serve(async (req) => {
 
     const { data: order, error: orderError } = await supabase
       .from("orders")
-      .select("id, customer_id, guest_email, guest_phone, payment_method, payment_status, status, total")
+      .select("id, customer_id, guest_email, guest_phone, payment_method, payment_status, status, total, payment_due_at")
       .eq("id", order_id)
       .single();
 
@@ -151,6 +151,9 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "This order isn't using QR payment" }, 400);
     }
     if (order.status !== "pending" || !["pending", "awaiting_verification"].includes(order.payment_status)) {
+      return jsonResponse({ error: "This order can no longer accept a payment proof" }, 400);
+    }
+    if (order.payment_due_at && new Date(order.payment_due_at).getTime() <= Date.now()) {
       return jsonResponse({ error: "This order can no longer accept a payment proof" }, 400);
     }
 

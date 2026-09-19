@@ -258,15 +258,17 @@ export default function ProductEditor() {
                   )}
                 </div>
               ))}
-              <button
-                type="button"
-                onClick={() => update("images", [...form.images, ""])}
-                className="btn btn-outline btn-sm w-full"
-              >
-                <Plus size={14} /> Add Image Slot
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => update("images", [...form.images, ""])}
+                  className="btn btn-outline btn-sm flex-1"
+                >
+                  <Plus size={14} /> Add Image Slot
+                </button>
+              </div>
             </div>
-            <p className="text-xs text-neutral-400 mt-2">Click a thumbnail to choose from the Media Library or upload a new photo.</p>
+            <p className="text-xs text-neutral-400 mt-2">Click a thumbnail to choose from the Media Library, or enter an image URL directly.</p>
           </div>
           <MediaPickerModal
             open={pickerSlot !== null}

@@ -86,6 +86,6 @@ update public.homepage_hero set
 where id = true;
 
 update public.announcement_bar set
-  text = 'FREE DELIVERY ABOVE ₹999 · COD AVAILABLE · NEW ARRIVALS WEEKLY · 7-DAY EASY RETURNS',
+  text = 'COD AVAILABLE · NEW ARRIVALS WEEKLY · 7-DAY EASY RETURNS',
   bg_color = '#0a0a0a', text_color = '#ffffff', scroll_speed = 30, active = true
 where id = true;

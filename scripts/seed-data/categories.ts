@@ -20,7 +20,7 @@ export const categories: Category[] = [
     icon: "🏀",
     sortOrder: 2,
     seoTitle: "Basketball Sneakers | Grail's Official",
-    seoDescription: "Court-ready basketball sneakers with premium cushioning and ankle support. Free shipping above ₹999.",
+    seoDescription: "Court-ready basketball sneakers with premium cushioning and ankle support. COD available across India.",
     active: true,
   },
   {
