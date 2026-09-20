@@ -28,6 +28,7 @@ const titleMap: Record<string, string> = {
   "/admin/faqs": "FAQs",
   "/admin/error-logs": "Error Logs",
   "/admin/email-templates": "Email Templates",
+  "/admin/spin-and-win": "Spin & Win",
   "/admin/permissions": "Permissions",
   "/admin/audit-logs": "Audit Logs",
 };

@@ -5,6 +5,7 @@ import Header from "./Header";
 import Footer from "./Footer";
 import Toaster from "../ui/Toaster";
 import StoreNotice from "../ui/StoreNotice";
+import SpinWidget from "../customer/SpinWidget";
 import { useAnalyticsTracking } from "../../lib/useAnalyticsTracking";
 import { useThemeSync } from "../../lib/useThemeSync";
 import { createWhatsAppUrl } from "../../lib/whatsapp";
@@ -101,6 +102,7 @@ export default function CustomerLayout() {
       <Footer />
       <StoreNotice />
       <Toaster />
+      <SpinWidget />
       <a
         href={whatsappUrl ?? "#"}
         target="_blank"

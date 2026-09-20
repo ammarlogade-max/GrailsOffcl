@@ -265,6 +265,36 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["footer_links"]["Row"]>;
         Relationships: [];
       };
+      spin_campaigns: {
+        Row: { id: string; name: string; active: boolean; starts_at: string | null; ends_at: string | null; cooldown_hours: number; created_at: string; updated_at: string };
+        Insert: Partial<Database["public"]["Tables"]["spin_campaigns"]["Row"]> & { name: string };
+        Update: Partial<Database["public"]["Tables"]["spin_campaigns"]["Row"]>;
+        Relationships: [];
+      };
+      spin_segments: {
+        Row: { id: string; campaign_id: string; label: string; reward_type: "fixed_discount" | "coupon" | "no_reward" | "free_product"; probability_basis_points: number; active: boolean; sort_order: number; icon: string | null; image_url: string | null; coupon_id: string | null; product_id: string | null; discount_amount: number | null; minimum_cart_value: number; created_at: string; updated_at: string };
+        Insert: Partial<Database["public"]["Tables"]["spin_segments"]["Row"]> & { campaign_id: string; label: string; reward_type: Database["public"]["Tables"]["spin_segments"]["Row"]["reward_type"] };
+        Update: Partial<Database["public"]["Tables"]["spin_segments"]["Row"]>;
+        Relationships: [];
+      };
+      spin_records: {
+        Row: { id: string; campaign_id: string; user_id: string; segment_id: string; request_id: string; created_at: string };
+        Insert: Partial<Database["public"]["Tables"]["spin_records"]["Row"]> & { campaign_id: string; user_id: string; segment_id: string; request_id: string };
+        Update: Partial<Database["public"]["Tables"]["spin_records"]["Row"]>;
+        Relationships: [];
+      };
+      spin_rewards: {
+        Row: { id: string; spin_id: string; user_id: string; segment_id: string; reward_type: string; coupon_id: string | null; product_id: string | null; discount_amount: number | null; minimum_cart_value: number; status: "available" | "used" | "expired" | "claimed"; expires_at: string; claimed_at: string | null; used_at: string | null; created_at: string };
+        Insert: Partial<Database["public"]["Tables"]["spin_rewards"]["Row"]> & { spin_id: string; user_id: string; segment_id: string; reward_type: string; expires_at: string };
+        Update: Partial<Database["public"]["Tables"]["spin_rewards"]["Row"]>;
+        Relationships: [];
+      };
+      spin_events: {
+        Row: { id: string; event_name: string; user_id: string | null; visitor_id: string | null; metadata: unknown; created_at: string };
+        Insert: Partial<Database["public"]["Tables"]["spin_events"]["Row"]> & { event_name: string };
+        Update: Partial<Database["public"]["Tables"]["spin_events"]["Row"]>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -281,6 +311,29 @@ export interface Database {
           p_express: boolean;
         };
         Returns: Database["public"]["Tables"]["orders"]["Row"];
+      };
+      place_order_with_spin_reward: {
+        Args: {
+          p_customer_id: string;
+          p_guest_email: string | null;
+          p_guest_phone: string | null;
+          p_shipping: Record<string, string>;
+          p_items: unknown[];
+          p_payment_method: string;
+          p_coupon_code: string | null;
+          p_razorpay_order_id: string | null;
+          p_express: boolean;
+          p_spin_reward_id: string | null;
+        };
+        Returns: Database["public"]["Tables"]["orders"]["Row"];
+      };
+      spin_and_win: {
+        Args: { p_request_id: string };
+        Returns: { spin_id: string; reward_id: string; segment_id: string; label: string; reward_type: string; icon: string | null; image_url: string | null; product_id: string | null; expires_at: string; next_eligible_at: string };
+      };
+      record_spin_event: {
+        Args: { p_event_name: string; p_visitor_id?: string | null; p_metadata?: unknown };
+        Returns: undefined;
       };
       cancel_order: {
         Args: { p_order_id: string; p_reason: string | null };

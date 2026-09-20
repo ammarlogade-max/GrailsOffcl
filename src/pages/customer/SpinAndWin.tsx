@@ -1,0 +1,150 @@
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Gift, KeyRound, LogIn, Star, Sparkles, Zap } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { useAuthStore } from "../../store/authStore";
+import { useCatalogStore } from "../../store/catalogStore";
+import { useToastStore } from "../../store/toastStore";
+import { supabase } from "../../lib/supabase";
+import { useSEO } from "../../lib/useSEO";
+import { trackSpinEvent } from "../../lib/spinAnalytics";
+
+type Segment = { id: string; label: string; reward_type: string; probability_basis_points: number; sort_order: number; icon: string | null; image_url: string | null; product_id: string | null };
+type SpinResult = { reward_id: string; segment_id: string; label: string; reward_type: string; icon: string | null; image_url: string | null; product_id: string | null; expires_at: string; next_eligible_at: string };
+
+const fallbackSegments: Segment[] = [
+  { id: "1", label: "₹100 OFF", reward_type: "fixed_discount", probability_basis_points: 3333, sort_order: 1, icon: "🎟️", image_url: null, product_id: null },
+  { id: "2", label: "COUPON CODE", reward_type: "coupon", probability_basis_points: 3333, sort_order: 2, icon: "%", image_url: null, product_id: null },
+  { id: "3", label: "BETTER LUCK NEXT TIME", reward_type: "no_reward", probability_basis_points: 3334, sort_order: 3, icon: "☹", image_url: null, product_id: null },
+  { id: "4", label: "₹500 OFF", reward_type: "fixed_discount", probability_basis_points: 0, sort_order: 4, icon: "🎁", image_url: null, product_id: null },
+  { id: "5", label: "FREE SNEAKER", reward_type: "free_product", probability_basis_points: 0, sort_order: 5, icon: "👟", image_url: null, product_id: null },
+];
+
+function remainingTime(timestamp: string) {
+  const remaining = Math.max(0, new Date(timestamp).getTime() - Date.now());
+  const days = Math.floor(remaining / 86400000);
+  const hours = Math.floor((remaining % 86400000) / 3600000);
+  const minutes = Math.floor((remaining % 3600000) / 60000);
+  return `${days}d ${hours}h ${minutes}m`;
+}
+
+export default function SpinAndWin() {
+  useSEO({ title: "Grail's Spin & Win | Exclusive Sneaker Rewards", description: "Spin Grail's reward wheel for a chance to unlock exclusive sneaker offers and rewards.", index: false });
+  const user = useAuthStore((s) => s.user);
+  const products = useCatalogStore((s) => s.products);
+  const location = useLocation();
+  const showToast = useToastStore((s) => s.show);
+  const [segments, setSegments] = useState<Segment[]>(fallbackSegments);
+  const [result, setResult] = useState<SpinResult | null>(null);
+  const [nextEligibleAt, setNextEligibleAt] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [wheelRotation, setWheelRotation] = useState(0);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    supabase.from("spin_segments").select("id,label,reward_type,probability_basis_points,sort_order,icon,image_url").eq("active", true).order("sort_order").then(({ data }) => {
+      if (data?.length) setSegments(data as Segment[]);
+    });
+  }, []);
+
+  useEffect(() => { trackSpinEvent("spin_page_view"); }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const orderedSegments = useMemo(() => [...segments].sort((a, b) => a.sort_order - b.sort_order), [segments]);
+  const wheelColors = ["#f0444b", "#7938e8", "#12a4df", "#f8bd2c", "#11a64a"];
+  const wheelStops = orderedSegments.map((_, index) => {
+    const start = (index * 100) / Math.max(orderedSegments.length, 1);
+    const end = ((index + 1) * 100) / Math.max(orderedSegments.length, 1);
+    return `${wheelColors[index % wheelColors.length]} ${start}% ${end}%`;
+  }).join(", ");
+  const wheelBackground = `conic-gradient(${wheelStops})`;
+  const cooldown = nextEligibleAt && new Date(nextEligibleAt).getTime() > now;
+
+  async function spin() {
+    if (!user) { trackSpinEvent("spin_login_required"); setLoginOpen(true); return; }
+    if (cooldown || busy) return;
+    setBusy(true);
+    trackSpinEvent("spin_started");
+    try {
+      const { data, error } = await supabase.rpc("spin_and_win", { p_request_id: crypto.randomUUID() });
+      if (error) throw error;
+      const spinResult = data as SpinResult;
+      const selectedIndex = Math.max(0, orderedSegments.findIndex((segment) => segment.id === spinResult.segment_id));
+      setWheelRotation((current) => current + 1440 + selectedIndex * (360 / Math.max(orderedSegments.length, 1)));
+      await new Promise((resolve) => window.setTimeout(resolve, 4200));
+      setResult(spinResult);
+      setNextEligibleAt(spinResult.next_eligible_at);
+      window.sessionStorage.setItem("grails_spin_reward_id", spinResult.reward_id);
+      trackSpinEvent("spin_completed", { rewardType: spinResult.reward_type });
+      trackSpinEvent("reward_revealed", { rewardType: spinResult.reward_type });
+      showToast("Your reward has been saved to your account.", "success");
+    } catch (error) {
+      const message = error instanceof Error
+        ? error.message
+        : typeof error === "object" && error && "message" in error
+          ? String(error.message)
+          : "Spin unavailable";
+      if (/already used|cooldown|week/i.test(message)) showToast("You've already used this week's spin.", "error");
+      else showToast(message, "error");
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="min-h-[calc(100svh-7rem)] overflow-hidden bg-[#080706] text-white">
+      <div className="mx-auto flex min-h-[calc(100svh-7rem)] max-w-6xl flex-col px-4 py-3 sm:px-8 sm:py-4">
+        <div className="flex shrink-0 items-center justify-between">
+          <Link to="/" className="inline-flex items-center gap-2 text-sm text-amber-100 hover:text-amber-300"><ArrowLeft size={16} /> Back to Store</Link>
+          <span className="font-label text-sm tracking-[0.3em] text-amber-300">GRAIL'S</span>
+          <button className="hidden rounded-full border border-amber-300/50 px-4 py-2 text-xs text-amber-100 sm:block">How It Works ?</button>
+        </div>
+
+        <header className="mx-auto max-w-3xl shrink-0 py-3 text-center sm:py-4">
+          <p className="font-label text-[10px] tracking-[0.3em] text-amber-300 sm:text-xs">EXCLUSIVE CUSTOMER REWARDS</p>
+          <h1 className="text-display mt-1 text-[clamp(2.75rem,6vw,4.75rem)] leading-none text-white">Spin <span className="text-amber-300">&amp;</span> Win</h1>
+          <p className="mt-1 text-sm text-neutral-300 sm:text-base">Exciting rewards are waiting for you!</p>
+          <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
+            {[{ icon: Gift, title: "100% FREE", text: "TO PLAY" }, { icon: Star, title: "WIN AMAZING", text: "REWARDS" }, { icon: Zap, title: "1 SPIN", text: "PER WEEK" }].map(({ icon: Icon, title, text }) => (
+              <div key={title} className="flex h-[68px] flex-col items-center justify-center rounded-xl border border-amber-300/25 bg-white/[0.03] px-2 text-center sm:h-[82px] sm:p-3"><Icon size={18} className="text-amber-300 sm:h-5 sm:w-5" /><p className="mt-1 text-[9px] font-bold leading-tight text-amber-100 sm:text-[11px]">{title}<br />{text}</p></div>
+            ))}
+          </div>
+        </header>
+
+        <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center text-center">
+          <div className="relative mx-auto aspect-square w-[min(82vw,calc(100svh-20rem))] min-w-[220px] max-w-[400px] rounded-full border-4 border-amber-200/80 bg-[#171106] p-2 shadow-[0_0_18px_rgba(251,191,36,0.55),0_0_60px_rgba(251,191,36,0.22)] sm:w-[min(78vw,calc(100svh-25rem))] sm:border-8 sm:p-3">
+            <div className="absolute left-1/2 -top-5 z-10 -translate-x-1/2 text-3xl text-amber-300 sm:-top-6 sm:text-4xl">▼</div>
+            <div className="relative h-full w-full rounded-full border-2 border-amber-300/80 p-2 shadow-[inset_0_0_0_3px_rgba(0,0,0,0.75),inset_0_0_24px_rgba(0,0,0,0.7)] sm:p-3">
+              <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-black/70 transition-transform duration-[4200ms] ease-out" style={{ background: wheelBackground, transform: `rotate(${wheelRotation}deg)` }}>
+                <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(255,255,255,0.22),transparent_36%),linear-gradient(135deg,rgba(255,255,255,0.12),transparent_35%,rgba(0,0,0,0.22))]" />
+                {orderedSegments.map((segment, index) => {
+                  const angle = index * (360 / Math.max(orderedSegments.length, 1)) + 360 / Math.max(orderedSegments.length, 1) / 2;
+                  const productImage = segment.product_id ? products.find((product) => product.id === segment.product_id)?.images[0] : null;
+                  return (
+                    <span key={segment.id} className="absolute left-1/2 top-1/2 z-10 w-24 -translate-x-1/2 -translate-y-1/2 [transform:rotate(var(--angle))_translateY(-82px)] sm:[transform:rotate(var(--angle))_translateY(-125px)]" style={{ "--angle": `${angle}deg` } as React.CSSProperties}>
+                      <span className="flex min-h-12 w-full flex-col items-center justify-center text-center text-[8px] font-bold uppercase leading-tight text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)] [transform:rotate(calc(var(--angle)*-1))] sm:text-[10px]">
+                        {segment.image_url || productImage ? <img src={segment.image_url || productImage || ""} alt="" className="mb-1 h-8 w-8 rounded-full border border-white/80 object-cover shadow-md sm:h-11 sm:w-11" /> : segment.icon && <span className="mb-1 block text-lg sm:text-xl">{segment.icon}</span>}
+                        <span className="max-w-[88px]">{segment.label}</span>
+                      </span>
+                    </span>
+                  );
+                })}
+                <div className="relative z-30 flex h-20 w-20 flex-col items-center justify-center rounded-full border-4 border-amber-300 bg-[#090806] font-label text-center text-[10px] tracking-[0.18em] text-amber-200 shadow-[0_0_18px_rgba(251,191,36,0.55)] sm:h-24 sm:w-24 sm:text-xs"><span className="mb-1 text-base text-amber-300">♛</span>GRAIL'S</div>
+              </div>
+            </div>
+          </div>
+          <button onClick={spin} disabled={busy || Boolean(cooldown)} className="mt-3 w-full max-w-sm rounded-full border-2 border-amber-200 bg-gradient-to-r from-amber-200 to-yellow-400 px-6 py-3 text-base font-bold text-neutral-950 shadow-[0_0_24px_rgba(251,191,36,0.5)] transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60 sm:mt-4 sm:py-3.5 sm:text-lg">{busy ? "SPINNING..." : cooldown ? "NEXT SPIN AVAILABLE SOON" : "↻  SPIN NOW"}</button>
+          <p className="mt-1 text-xs text-neutral-400 sm:mt-2 sm:text-sm">{cooldown ? `Next spin available in ${remainingTime(nextEligibleAt!)}` : "1 spin per week · No cost · Instant rewards"}</p>
+
+          {result && <section aria-live="polite" className="mt-8 rounded-2xl border border-amber-300/40 bg-white/[0.04] p-6"><Sparkles className="mx-auto text-amber-300" /><p className="mt-2 font-label text-sm tracking-[0.25em] text-amber-300">{result.reward_type === "no_reward" ? "BETTER LUCK NEXT TIME" : "YOU WON!"}</p><h2 className="mt-2 text-3xl font-bold">{result.label}</h2><p className="mt-2 text-sm text-neutral-300">Reward expires {new Date(result.expires_at).toLocaleString()}</p>{result.reward_type !== "no_reward" && <Link onClick={() => trackSpinEvent("shop_after_spin", { rewardType: result.reward_type })} to={`/products?spin_reward_id=${result.reward_id}`} className="btn btn-primary mt-5 inline-flex">SHOP NOW</Link>}</section>}
+        </main>
+
+        <div className="mx-auto mt-6 w-full max-w-3xl shrink-0 rounded-2xl border border-amber-300/20 bg-white/[0.03] p-4 sm:mt-8 sm:p-5"><h2 className="font-label text-sm tracking-[0.25em] text-amber-200">TODAY'S REWARDS</h2><div className="mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:grid-cols-5 sm:gap-3">{orderedSegments.map((segment) => <div key={segment.id} className="rounded-lg border border-white/10 p-2 text-center text-[11px] text-neutral-300 sm:p-3 sm:text-xs"><span className="block text-xl sm:text-2xl">{segment.icon}</span>{segment.label}</div>)}</div></div>
+      </div>
+
+      {loginOpen && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 px-4" role="dialog" aria-modal="true"><div className="w-full max-w-md rounded-2xl border border-amber-300/40 bg-neutral-950 p-7 text-center shadow-2xl"><KeyRound className="mx-auto text-amber-300" size={30} /><h2 className="mt-3 text-2xl font-bold">Login to Spin &amp; Win</h2><p className="mt-2 text-sm text-neutral-400">Sign in to your Grail's account to try your luck and unlock your reward.</p><Link to="/login" state={{ from: location.pathname }} className="btn btn-primary mt-6 inline-flex w-full justify-center"><LogIn size={16} /> Login / Sign Up</Link><button onClick={() => setLoginOpen(false)} className="mt-3 w-full rounded-lg border border-white/15 px-4 py-3 text-sm text-neutral-300">Continue Shopping</button></div></div>}
+    </div>
+  );
+}

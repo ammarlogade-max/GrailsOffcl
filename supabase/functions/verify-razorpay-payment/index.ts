@@ -58,7 +58,8 @@ Deno.serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
-    const { data: order, error } = await supabase.rpc("place_order", {
+    const orderRpc = order_payload?.p_spin_reward_id ? "place_order_with_spin_reward" : "place_order";
+    const { data: order, error } = await supabase.rpc(orderRpc, {
       ...order_payload,
       p_razorpay_order_id: razorpay_order_id,
     });

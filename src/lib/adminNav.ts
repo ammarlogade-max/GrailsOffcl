@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Layers, Tags, FolderTree, Boxes, Palette, BadgePercent, Ticket,
   ShoppingCart, Users, Star, Image, BarChart3, FileBarChart, LifeBuoy, Bell,
-  Settings, Truck, Mail, ShieldCheck, History, HelpCircle, Bug, ScanLine,
+  Settings, Truck, Mail, ShieldCheck, History, HelpCircle, Bug, ScanLine, Gift,
 } from "lucide-react";
 import type { ComponentType } from "react";
 
@@ -35,6 +35,7 @@ export const adminNavGroups: { label: string; items: AdminNavItem[] }[] = [
       { to: "/admin/homepage", label: "Homepage CMS", icon: Palette, permission: "homepage.edit" },
       { to: "/admin/offers", label: "Offers", icon: BadgePercent, permission: "offers.manage" },
       { to: "/admin/coupons", label: "Coupons", icon: Ticket, permission: "coupons.manage" },
+      { to: "/admin/spin-and-win", label: "Spin & Win", icon: Gift, permission: "marketing.spin_win.manage" },
     ],
   },
   {

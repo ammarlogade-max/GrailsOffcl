@@ -14,6 +14,7 @@ import ProductDetail from "./pages/customer/ProductDetail";
 import Cart from "./pages/customer/Cart";
 import Checkout from "./pages/customer/Checkout";
 import OrderSuccess from "./pages/customer/OrderSuccess";
+import SpinAndWin from "./pages/customer/SpinAndWin";
 import Wishlist from "./pages/customer/Wishlist";
 import Login from "./pages/customer/Login";
 import Register from "./pages/customer/Register";
@@ -57,6 +58,7 @@ import EmailTemplatesAdmin from "./pages/admin/EmailTemplatesAdmin";
 import ShippingAdmin from "./pages/admin/ShippingAdmin";
 import FAQsAdmin from "./pages/admin/FAQsAdmin";
 import ErrorLogsAdmin from "./pages/admin/ErrorLogsAdmin";
+import SpinAndWinAdmin from "./pages/admin/SpinAndWinAdmin";
 
 export default function App() {
   useAuthInit();
@@ -76,6 +78,7 @@ export default function App() {
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/order-success/:orderId" element={<OrderSuccess />} />
+          <Route path="/spin-and-win" element={<SpinAndWin />} />
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/login" element={<Login />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
@@ -132,6 +135,7 @@ export default function App() {
               <Route path="shipping" element={<ShippingAdmin />} />
               <Route path="faqs" element={<FAQsAdmin />} />
               <Route path="error-logs" element={<ErrorLogsAdmin />} />
+              <Route path="spin-and-win" element={<SpinAndWinAdmin />} />
             </Route>
           </Route>
         </Route>

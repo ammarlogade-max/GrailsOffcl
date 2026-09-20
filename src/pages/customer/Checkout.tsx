@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Wallet, Smartphone, CreditCard, Truck, Zap, QrCode } from "lucide-react";
 import { useCartStore } from "../../store/cartStore";
 import { useCatalogStore } from "../../store/catalogStore";
@@ -24,6 +24,8 @@ export default function Checkout() {
   const { zones, loaded: zonesLoaded, fetchAll: fetchZones } = useShippingStore();
   const showToast = useToastStore((s) => s.show);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const spinRewardId = searchParams.get("spin_reward_id") || (typeof window !== "undefined" ? window.sessionStorage.getItem("grails_spin_reward_id") : null);
   const razorpayEnabled = Boolean(import.meta.env.VITE_RAZORPAY_KEY_ID);
 
   useEffect(() => {
@@ -91,8 +93,12 @@ export default function Checkout() {
 
   async function placeOrderReal() {
     if (payment === "cod" || payment === "qr") {
-      const { data: order, error } = await supabase.rpc("place_order", buildOrderPayload());
+      const payload = buildOrderPayload();
+      const { data: order, error } = spinRewardId
+        ? await supabase.rpc("place_order_with_spin_reward", { ...payload, p_customer_id: user?.id || "", p_spin_reward_id: spinRewardId })
+        : await supabase.rpc("place_order", payload);
       if (error) throw error;
+      if (spinRewardId) window.sessionStorage.removeItem("grails_spin_reward_id");
       if (buyNowLine) clearBuyNow(); else clear();
       showToast(payment === "qr" ? "Order placed — complete your payment to confirm it." : "Order placed successfully!", "success");
       navigate(`/order-success/${order.id}`);
@@ -124,9 +130,10 @@ export default function Checkout() {
       handler: async (response) => {
         try {
           const { data: verifyData, error: verifyError } = await supabase.functions.invoke("verify-razorpay-payment", {
-            body: { ...response, order_payload: buildOrderPayload() },
+            body: { ...response, order_payload: { ...buildOrderPayload(), p_spin_reward_id: spinRewardId } },
           });
           if (verifyError || verifyData?.error) throw new Error(verifyData?.error || verifyError?.message || "Payment verification failed");
+          if (spinRewardId) window.sessionStorage.removeItem("grails_spin_reward_id");
           if (buyNowLine) clearBuyNow(); else clear();
           showToast("Payment successful — order placed!", "success");
           navigate(`/order-success/${verifyData.order.id}`);
