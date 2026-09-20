@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Heart, Truck, RotateCcw, ShieldCheck, ChevronRight, Minus, Plus, Star } from "lucide-react";
+import { Heart, Truck, RotateCcw, ShieldCheck, ChevronRight, Minus, Plus, Star, Tag, TicketCheck } from "lucide-react";
 import { useCatalogStore } from "../../store/catalogStore";
 import { useReviewsStore } from "../../store/reviewsStore";
 import { useAuthStore } from "../../store/authStore";
@@ -17,6 +17,7 @@ import { useSEO, SITE_URL } from "../../lib/useSEO";
 import { createWhatsAppUrl } from "../../lib/whatsapp";
 import { getVisibleProducts } from "../../lib/catalogVisibility";
 import { useCMSStore } from "../../store/cmsStore";
+import { getStoredSpinRewardId } from "../../lib/spinRewards";
 import type { Product } from "../../data/types";
 
 function cleanDescriptionText(description: string) {
@@ -49,6 +50,7 @@ export default function ProductDetail() {
   const settings = useCMSStore((s) => s.settings);
   const visibleProducts = getVisibleProducts(products);
   const product = visibleProducts.find((p) => p.slug === slug);
+  const productId = product?.id;
   const allReviews = useReviewsStore((s) => s.reviews);
   const fetchForProduct = useReviewsStore((s) => s.fetchForProduct);
   const subscribeReviewsRealtime = useReviewsStore((s) => s.subscribeRealtime);
@@ -60,14 +62,13 @@ export default function ProductDetail() {
   const [submittingReview, setSubmittingReview] = useState(false);
 
   useEffect(() => {
-    if (product) fetchForProduct(product.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [product?.id]);
+    if (productId) fetchForProduct(productId);
+  }, [productId, fetchForProduct]);
 
   useEffect(() => {
-    if (!product) return;
-    return subscribeReviewsRealtime(product.id);
-  }, [product?.id, subscribeReviewsRealtime]);
+    if (!productId) return;
+    return subscribeReviewsRealtime(productId);
+  }, [productId, subscribeReviewsRealtime]);
 
   useEffect(() => {
     if (user?.id) fetchMyOrders(user.id);
@@ -110,6 +111,8 @@ export default function ProductDetail() {
   }
   const addItem = useCartStore((s) => s.addItem);
   const setBuyNow = useCartStore((s) => s.setBuyNow);
+  const applyCoupon = useCartStore((s) => s.applyCoupon);
+  const couponCode = useCartStore((s) => s.couponCode);
   const isWishlisted = useWishlistStore((s) => (product ? s.isWishlisted(product.id) : false));
   const toggleWishlist = useWishlistStore((s) => s.toggle);
   const showToast = useToastStore((s) => s.show);
@@ -119,6 +122,13 @@ export default function ProductDetail() {
   const [size, setSize] = useState<number | null>(null);
   const [qty, setQty] = useState(1);
   const [tab, setTab] = useState<"description" | "specs" | "reviews">("description");
+  const [couponInput, setCouponInput] = useState("");
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+  const [selectedSpinRewardId, setSelectedSpinRewardId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedSpinRewardId(getStoredSpinRewardId());
+  }, [slug]);
 
   const whatsappPhone = "918446088292";
   const currentProductUrl = product ? `${window.location.origin}/product/${product.slug}` : "";
@@ -206,6 +216,15 @@ export default function ProductDetail() {
     }
     addItem(product!, size, color, qty);
     showToast("Added to cart!", "success");
+  }
+
+  async function applyCouponToProduct() {
+    if (!product || !couponInput.trim()) return;
+    setApplyingCoupon(true);
+    const result = await applyCoupon(couponInput.trim(), [{ productId: product.id, subtotal: product.price * qty }]);
+    setApplyingCoupon(false);
+    showToast(result.message, result.success ? "success" : "error");
+    if (result.success) setCouponInput("");
   }
 
   return (
@@ -330,6 +349,36 @@ export default function ProductDetail() {
             >
               <Heart size={18} className={isWishlisted ? "fill-rose-500 text-rose-500" : ""} />
             </button>
+          </div>
+
+          <div className="mt-4 rounded-xl border border-neutral-200 bg-neutral-50/60 p-4">
+            {selectedSpinRewardId && (
+              <div className="mb-3 flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+                <TicketCheck size={16} />
+                <span>Spin reward selected. It will apply once at checkout.</span>
+              </div>
+            )}
+            {couponCode ? (
+              <div className="flex items-center gap-2 text-sm text-green-700">
+                <Tag size={16} />
+                <span>Coupon {couponCode} is ready for checkout.</span>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Tag size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+                  <input
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    placeholder="Apply coupon code"
+                    className="input input-icon-left !py-2 text-sm"
+                  />
+                </div>
+                <button onClick={applyCouponToProduct} disabled={applyingCoupon || !couponInput.trim()} className="btn btn-outline btn-sm">
+                  {applyingCoupon ? "..." : "Apply"}
+                </button>
+              </div>
+            )}
           </div>
 
           <AdvancePaymentNotice />

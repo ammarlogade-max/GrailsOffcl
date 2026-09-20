@@ -329,7 +329,27 @@ export interface Database {
       };
       spin_and_win: {
         Args: { p_request_id: string };
-        Returns: { spin_id: string; reward_id: string; segment_id: string; label: string; reward_type: string; icon: string | null; image_url: string | null; product_id: string | null; expires_at: string; next_eligible_at: string };
+        Returns: {
+          spin_id: string; reward_id: string; segment_id: string; label: string; reward_type: string;
+          icon: string | null; image_url: string | null; product_id: string | null; coupon_code: string | null;
+          discount_amount: number | null; minimum_cart_value: number; status: string; expires_at: string; next_eligible_at: string;
+        };
+      };
+      get_my_spin_rewards: {
+        Args: Record<string, never>;
+        Returns: {
+          reward_id: string; spin_id: string; segment_id: string; label: string; reward_type: "fixed_discount" | "coupon" | "no_reward" | "free_product";
+          icon: string | null; image_url: string | null; product_id: string | null; coupon_code: string | null;
+          discount_amount: number | null; minimum_cart_value: number; status: "available" | "used" | "expired" | "claimed";
+          created_at: string; expires_at: string; used_at: string | null;
+        }[];
+      };
+      preview_spin_reward: {
+        Args: { p_spin_reward_id: string; p_cart_items: { product_id: string; subtotal: number }[] };
+        Returns: {
+          valid: boolean; message: string; reward_type: string; label: string; discount_amount: number;
+          coupon_code: string | null; minimum_cart_value: number;
+        }[];
       };
       record_spin_event: {
         Args: { p_event_name: string; p_visitor_id?: string | null; p_metadata?: unknown };

@@ -8,6 +8,7 @@ import { useToastStore } from "../../store/toastStore";
 import ProductImage from "../../components/customer/ProductImage";
 import { formatINR } from "../../lib/format";
 import { useSEO } from "../../lib/useSEO";
+import { getStoredSpinRewardId, clearStoredSpinRewardId } from "../../lib/spinRewards";
 
 export default function Cart() {
   useSEO({ title: "Your Cart", index: false });
@@ -19,6 +20,7 @@ export default function Cart() {
   const navigate = useNavigate();
   const [couponInput, setCouponInput] = useState("");
   const [applying, setApplying] = useState(false);
+  const [selectedSpinRewardId, setSelectedSpinRewardId] = useState(() => getStoredSpinRewardId());
 
   const items = lines
     .map((l) => ({ line: l, product: products.find((p) => p.id === l.productId) }))
@@ -90,6 +92,24 @@ export default function Cart() {
 
         <div className="card p-5 h-fit">
           <h3 className="font-semibold mb-4">Order Summary</h3>
+          {selectedSpinRewardId && (
+            <div className="mb-4 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+              <div className="flex items-center justify-between gap-3">
+                <span>Spin reward selected. Final value shows at checkout.</span>
+                <button
+                  onClick={() => {
+                    clearStoredSpinRewardId();
+                    setSelectedSpinRewardId(null);
+                    showToast("Spin reward removed from checkout.", "success");
+                  }}
+                  className="text-green-800 hover:text-green-950"
+                  aria-label="Remove selected spin reward"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            </div>
+          )}
           {couponCode ? (
             <div className="flex items-center justify-between bg-green-50 border border-green-200 rounded-lg px-3 py-2 mb-4 text-sm">
               <span className="text-green-700 font-medium">{couponCode} applied</span>

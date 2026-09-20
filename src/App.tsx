@@ -26,6 +26,7 @@ import AccountWishlist from "./pages/customer/AccountWishlist";
 import AccountProfile from "./pages/customer/AccountProfile";
 import AccountAddresses from "./pages/customer/AccountAddresses";
 import AccountReviews from "./pages/customer/AccountReviews";
+import AccountRewards from "./pages/customer/AccountRewards";
 import TrackOrder from "./pages/customer/TrackOrder";
 import FAQPage from "./pages/customer/FAQPage";
 import StaticPage from "./pages/customer/StaticPage";
@@ -97,6 +98,7 @@ export default function App() {
             <Route path="orders" element={<AccountOrders />} />
             <Route path="orders/:orderId" element={<AccountOrderDetail />} />
             <Route path="wishlist" element={<AccountWishlist />} />
+            <Route path="rewards" element={<AccountRewards />} />
             <Route path="profile" element={<AccountProfile />} />
             <Route path="addresses" element={<AccountAddresses />} />
             <Route path="reviews" element={<AccountReviews />} />

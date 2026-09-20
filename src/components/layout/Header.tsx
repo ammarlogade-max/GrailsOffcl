@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Search, Heart, ShoppingBag, User, Menu, X, Package, MapPin, Star, LogOut } from "lucide-react";
+import { Search, Heart, ShoppingBag, User, Menu, X, Package, MapPin, Star, LogOut, Gift } from "lucide-react";
 import { useCMSStore } from "../../store/cmsStore";
 import { useCartStore } from "../../store/cartStore";
 import { useWishlistStore } from "../../store/wishlistStore";
@@ -198,6 +198,13 @@ export default function Header() {
                       className="flex items-center gap-2 py-3 font-label text-base border-b border-neutral-100 text-neutral-900"
                     >
                       <Heart size={18} /> Wishlist
+                    </Link>
+                    <Link
+                      to="/account/rewards"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2 py-3 font-label text-base border-b border-neutral-100 text-neutral-900"
+                    >
+                      <Gift size={18} /> My Rewards
                     </Link>
                     <Link
                       to="/account/profile"

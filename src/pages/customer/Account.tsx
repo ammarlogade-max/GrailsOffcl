@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, NavLink, Outlet } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
 import { useSEO } from "../../lib/useSEO";
 
@@ -18,6 +18,24 @@ export default function Account() {
           <p className="text-sm text-neutral-500">{user.email}</p>
         </div>
       </div>
+      <nav className="mb-7 flex gap-2 overflow-x-auto border-b border-neutral-200 pb-2 text-sm">
+        {[
+          ["/account/orders", "Orders"],
+          ["/account/rewards", "Rewards"],
+          ["/account/wishlist", "Wishlist"],
+          ["/account/profile", "Profile"],
+          ["/account/addresses", "Addresses"],
+          ["/account/reviews", "Reviews"],
+        ].map(([to, label]) => (
+          <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) => `rounded-full px-4 py-2 font-medium whitespace-nowrap ${isActive ? "bg-neutral-950 text-white" : "text-neutral-600 hover:bg-neutral-100"}`}
+          >
+            {label}
+          </NavLink>
+        ))}
+      </nav>
       <div>
         <Outlet />
       </div>

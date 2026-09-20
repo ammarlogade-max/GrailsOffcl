@@ -7,9 +7,10 @@ import { useToastStore } from "../../store/toastStore";
 import { supabase } from "../../lib/supabase";
 import { useSEO } from "../../lib/useSEO";
 import { trackSpinEvent } from "../../lib/spinAnalytics";
+import { storeSpinRewardId, type SpinRewardSummary } from "../../lib/spinRewards";
 
 type Segment = { id: string; label: string; reward_type: string; probability_basis_points: number; sort_order: number; icon: string | null; image_url: string | null; product_id: string | null };
-type SpinResult = { reward_id: string; segment_id: string; label: string; reward_type: string; icon: string | null; image_url: string | null; product_id: string | null; expires_at: string; next_eligible_at: string };
+type SpinResult = SpinRewardSummary & { next_eligible_at: string };
 
 const fallbackSegments: Segment[] = [
   { id: "1", label: "₹100 OFF", reward_type: "fixed_discount", probability_basis_points: 3333, sort_order: 1, icon: "🎟️", image_url: null, product_id: null },
@@ -42,7 +43,7 @@ export default function SpinAndWin() {
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
-    supabase.from("spin_segments").select("id,label,reward_type,probability_basis_points,sort_order,icon,image_url").eq("active", true).order("sort_order").then(({ data }) => {
+    supabase.from("spin_segments").select("id,label,reward_type,probability_basis_points,sort_order,icon,image_url,product_id").eq("active", true).order("sort_order").then(({ data }) => {
       if (data?.length) setSegments(data as Segment[]);
     });
   }, []);
@@ -78,10 +79,10 @@ export default function SpinAndWin() {
       await new Promise((resolve) => window.setTimeout(resolve, 4200));
       setResult(spinResult);
       setNextEligibleAt(spinResult.next_eligible_at);
-      window.sessionStorage.setItem("grails_spin_reward_id", spinResult.reward_id);
+      if (spinResult.reward_type !== "no_reward") storeSpinRewardId(spinResult.reward_id);
       trackSpinEvent("spin_completed", { rewardType: spinResult.reward_type });
       trackSpinEvent("reward_revealed", { rewardType: spinResult.reward_type });
-      showToast("Your reward has been saved to your account.", "success");
+      showToast(spinResult.reward_type === "no_reward" ? "Better luck next time." : "Your reward has been saved to your account.", spinResult.reward_type === "no_reward" ? "error" : "success");
     } catch (error) {
       const message = error instanceof Error
         ? error.message
@@ -94,7 +95,7 @@ export default function SpinAndWin() {
   }
 
   return (
-    <div className="min-h-[calc(100svh-7rem)] overflow-hidden bg-[#080706] text-white">
+    <div className="min-h-[calc(100svh-7rem)] overflow-x-hidden bg-[#080706] text-white">
       <div className="mx-auto flex min-h-[calc(100svh-7rem)] max-w-6xl flex-col px-4 py-3 sm:px-8 sm:py-4">
         <div className="flex shrink-0 items-center justify-between">
           <Link to="/" className="inline-flex items-center gap-2 text-sm text-amber-100 hover:text-amber-300"><ArrowLeft size={16} /> Back to Store</Link>
@@ -113,8 +114,8 @@ export default function SpinAndWin() {
           </div>
         </header>
 
-        <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center text-center">
-          <div className="relative mx-auto aspect-square w-[min(82vw,calc(100svh-20rem))] min-w-[220px] max-w-[400px] rounded-full border-4 border-amber-200/80 bg-[#171106] p-2 shadow-[0_0_18px_rgba(251,191,36,0.55),0_0_60px_rgba(251,191,36,0.22)] sm:w-[min(78vw,calc(100svh-25rem))] sm:border-8 sm:p-3">
+        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center text-center">
+          <div className="relative mx-auto aspect-square w-[min(90vw,430px)] min-w-[260px] rounded-full border-4 border-amber-200/80 bg-[#171106] p-2 shadow-[0_0_18px_rgba(251,191,36,0.55),0_0_60px_rgba(251,191,36,0.22)] sm:w-[520px] sm:border-8 sm:p-3">
             <div className="absolute left-1/2 -top-5 z-10 -translate-x-1/2 text-3xl text-amber-300 sm:-top-6 sm:text-4xl">▼</div>
             <div className="relative h-full w-full rounded-full border-2 border-amber-300/80 p-2 shadow-[inset_0_0_0_3px_rgba(0,0,0,0.75),inset_0_0_24px_rgba(0,0,0,0.7)] sm:p-3">
               <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-black/70 transition-transform duration-[4200ms] ease-out" style={{ background: wheelBackground, transform: `rotate(${wheelRotation}deg)` }}>
@@ -123,10 +124,10 @@ export default function SpinAndWin() {
                   const angle = index * (360 / Math.max(orderedSegments.length, 1)) + 360 / Math.max(orderedSegments.length, 1) / 2;
                   const productImage = segment.product_id ? products.find((product) => product.id === segment.product_id)?.images[0] : null;
                   return (
-                    <span key={segment.id} className="absolute left-1/2 top-1/2 z-10 w-24 -translate-x-1/2 -translate-y-1/2 [transform:rotate(var(--angle))_translateY(-82px)] sm:[transform:rotate(var(--angle))_translateY(-125px)]" style={{ "--angle": `${angle}deg` } as React.CSSProperties}>
-                      <span className="flex min-h-12 w-full flex-col items-center justify-center text-center text-[8px] font-bold uppercase leading-tight text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)] [transform:rotate(calc(var(--angle)*-1))] sm:text-[10px]">
-                        {segment.image_url || productImage ? <img src={segment.image_url || productImage || ""} alt="" className="mb-1 h-8 w-8 rounded-full border border-white/80 object-cover shadow-md sm:h-11 sm:w-11" /> : segment.icon && <span className="mb-1 block text-lg sm:text-xl">{segment.icon}</span>}
-                        <span className="max-w-[88px]">{segment.label}</span>
+                    <span key={segment.id} className="absolute left-1/2 top-1/2 z-10 w-32 -translate-x-1/2 -translate-y-1/2 [transform:rotate(var(--angle))_translateY(-88px)] sm:w-40 sm:[transform:rotate(var(--angle))_translateY(-150px)]" style={{ "--angle": `${angle}deg` } as React.CSSProperties}>
+                      <span className="flex min-h-20 w-full flex-col items-center justify-center text-center text-[8px] font-bold uppercase leading-[1.05] text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)] [transform:rotate(calc(var(--angle)*-1))] sm:text-[11px]">
+                        {segment.image_url || productImage ? <img src={segment.image_url || productImage || ""} alt="" className="mb-1.5 h-14 w-14 rounded-full border-2 border-white object-cover shadow-lg sm:h-24 sm:w-24" /> : segment.icon && <span className="mb-1.5 block text-3xl sm:text-4xl">{segment.icon}</span>}
+                        <span className="max-w-[124px] whitespace-normal rounded bg-black/55 px-2 py-1 shadow-md sm:max-w-[150px]">{segment.label}</span>
                       </span>
                     </span>
                   );
@@ -138,13 +139,28 @@ export default function SpinAndWin() {
           <button onClick={spin} disabled={busy || Boolean(cooldown)} className="mt-3 w-full max-w-sm rounded-full border-2 border-amber-200 bg-gradient-to-r from-amber-200 to-yellow-400 px-6 py-3 text-base font-bold text-neutral-950 shadow-[0_0_24px_rgba(251,191,36,0.5)] transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60 sm:mt-4 sm:py-3.5 sm:text-lg">{busy ? "SPINNING..." : cooldown ? "NEXT SPIN AVAILABLE SOON" : "↻  SPIN NOW"}</button>
           <p className="mt-1 text-xs text-neutral-400 sm:mt-2 sm:text-sm">{cooldown ? `Next spin available in ${remainingTime(nextEligibleAt!)}` : "1 spin per week · No cost · Instant rewards"}</p>
 
-          {result && <section aria-live="polite" className="mt-8 rounded-2xl border border-amber-300/40 bg-white/[0.04] p-6"><Sparkles className="mx-auto text-amber-300" /><p className="mt-2 font-label text-sm tracking-[0.25em] text-amber-300">{result.reward_type === "no_reward" ? "BETTER LUCK NEXT TIME" : "YOU WON!"}</p><h2 className="mt-2 text-3xl font-bold">{result.label}</h2><p className="mt-2 text-sm text-neutral-300">Reward expires {new Date(result.expires_at).toLocaleString()}</p>{result.reward_type !== "no_reward" && <Link onClick={() => trackSpinEvent("shop_after_spin", { rewardType: result.reward_type })} to={`/products?spin_reward_id=${result.reward_id}`} className="btn btn-primary mt-5 inline-flex">SHOP NOW</Link>}</section>}
+          {result && <section aria-live="polite" className="mt-6 rounded-2xl border border-amber-300/40 bg-white/[0.04] p-5"><Sparkles className="mx-auto text-amber-300" /><p className="mt-2 font-label text-sm tracking-[0.25em] text-amber-300">{result.reward_type === "no_reward" ? "BETTER LUCK NEXT TIME" : "YOU WON!"}</p><h2 className="mt-2 text-2xl font-bold">{result.label}</h2><p className="mt-2 text-sm text-neutral-300">{result.reward_type === "no_reward" ? "Come back next week for another spin." : `Reward expires ${new Date(result.expires_at).toLocaleString()}`}</p>{result.reward_type !== "no_reward" && <Link onClick={() => trackSpinEvent("shop_after_spin", { rewardType: result.reward_type })} to={`/products?spin_reward_id=${result.reward_id}`} className="btn btn-primary mt-5 inline-flex">SHOP NOW</Link>}</section>}
         </main>
 
-        <div className="mx-auto mt-6 w-full max-w-3xl shrink-0 rounded-2xl border border-amber-300/20 bg-white/[0.03] p-4 sm:mt-8 sm:p-5"><h2 className="font-label text-sm tracking-[0.25em] text-amber-200">TODAY'S REWARDS</h2><div className="mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:grid-cols-5 sm:gap-3">{orderedSegments.map((segment) => <div key={segment.id} className="rounded-lg border border-white/10 p-2 text-center text-[11px] text-neutral-300 sm:p-3 sm:text-xs"><span className="block text-xl sm:text-2xl">{segment.icon}</span>{segment.label}</div>)}</div></div>
+        <div className="mx-auto mt-6 w-full max-w-4xl shrink-0 rounded-2xl border border-amber-300/20 bg-white/[0.03] p-4 sm:mt-8 sm:p-5">
+          <h2 className="font-label text-sm tracking-[0.25em] text-amber-200">TODAY'S REWARDS</h2>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:grid-cols-5 sm:gap-3">
+            {orderedSegments.map((segment) => {
+              const productImage = segment.product_id ? products.find((product) => product.id === segment.product_id)?.images[0] : null;
+              const image = segment.image_url || productImage;
+              return (
+                <div key={segment.id} className="flex min-h-[96px] flex-col items-center justify-center rounded-lg border border-white/10 p-2 text-center text-[11px] text-neutral-300 sm:p-3 sm:text-xs">
+                  {image ? <img src={image} alt="" className="mb-2 h-12 w-12 rounded-lg object-cover sm:h-16 sm:w-16" /> : <span className="block text-2xl sm:text-3xl">{segment.icon}</span>}
+                  <span className="leading-tight">{segment.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       {loginOpen && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 px-4" role="dialog" aria-modal="true"><div className="w-full max-w-md rounded-2xl border border-amber-300/40 bg-neutral-950 p-7 text-center shadow-2xl"><KeyRound className="mx-auto text-amber-300" size={30} /><h2 className="mt-3 text-2xl font-bold">Login to Spin &amp; Win</h2><p className="mt-2 text-sm text-neutral-400">Sign in to your Grail's account to try your luck and unlock your reward.</p><Link to="/login" state={{ from: location.pathname }} className="btn btn-primary mt-6 inline-flex w-full justify-center"><LogIn size={16} /> Login / Sign Up</Link><button onClick={() => setLoginOpen(false)} className="mt-3 w-full rounded-lg border border-white/15 px-4 py-3 text-sm text-neutral-300">Continue Shopping</button></div></div>}
+      {result && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 px-4" role="dialog" aria-modal="true" aria-live="polite"><div className="w-full max-w-md rounded-2xl border border-amber-300/50 bg-neutral-950 p-7 text-center text-white shadow-2xl"><Sparkles className="mx-auto text-amber-300" size={34} /><p className="mt-3 font-label text-sm tracking-[0.25em] text-amber-300">{result.reward_type === "no_reward" ? "BETTER LUCK NEXT TIME" : "YOU WON"}</p><h2 className="mt-2 text-3xl font-bold">{result.label}</h2>{result.image_url && <img src={result.image_url} alt="" className="mx-auto mt-4 h-32 w-32 rounded-xl border border-white/20 object-cover" />}<p className="mt-3 text-sm text-neutral-300">{result.reward_type === "no_reward" ? "Your next spin unlocks next week." : `Saved to My Rewards. Expires ${new Date(result.expires_at).toLocaleString()}.`}</p><div className="mt-6 flex flex-col gap-3">{result.reward_type !== "no_reward" && <Link onClick={() => trackSpinEvent("shop_after_spin", { rewardType: result.reward_type })} to={`/products?spin_reward_id=${result.reward_id}`} className="btn btn-primary justify-center">Shop With Reward</Link>}<Link to="/account/rewards" className="btn btn-outline justify-center border-white/20 text-white hover:bg-white/10">My Rewards</Link><button onClick={() => setResult(null)} className="rounded-lg border border-white/15 px-4 py-3 text-sm text-neutral-300">Close</button></div></div></div>}
     </div>
   );
 }

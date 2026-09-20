@@ -13,6 +13,9 @@ import type { Order } from "../../data/types";
 import { supabase } from "../../lib/supabase";
 import { loadRazorpayScript, openRazorpayCheckout } from "../../lib/razorpay";
 import { useSEO } from "../../lib/useSEO";
+import { clearStoredSpinRewardId, getStoredSpinRewardId } from "../../lib/spinRewards";
+
+type SpinRewardPreview = { valid: boolean; message: string; reward_type: string; label: string; discount_amount: number; coupon_code: string | null; minimum_cart_value: number };
 
 export default function Checkout() {
   useSEO({ title: "Checkout", index: false });
@@ -25,7 +28,7 @@ export default function Checkout() {
   const showToast = useToastStore((s) => s.show);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const spinRewardId = searchParams.get("spin_reward_id") || (typeof window !== "undefined" ? window.sessionStorage.getItem("grails_spin_reward_id") : null);
+  const spinRewardId = searchParams.get("spin_reward_id") || getStoredSpinRewardId();
   const razorpayEnabled = Boolean(import.meta.env.VITE_RAZORPAY_KEY_ID);
 
   useEffect(() => {
@@ -39,6 +42,7 @@ export default function Checkout() {
   const [payment, setPayment] = useState<Order["paymentMethod"]>("cod");
   const [express, setExpress] = useState(false);
   const [placing, setPlacing] = useState(false);
+  const [spinPreview, setSpinPreview] = useState<SpinRewardPreview | null>(null);
   const checkoutLines = buyNowLine ? [buyNowLine] : lines;
 
   // Real zone match for the selected state — same preference order as
@@ -55,12 +59,36 @@ export default function Checkout() {
 
   const items = checkoutLines.map((l) => ({ line: l, product: products.find((p) => p.id === l.productId) })).filter((i) => i.product);
   const subtotal = items.reduce((s, i) => s + i.product!.price * i.line.quantity, 0);
-  const checkoutDiscount = buyNowLine ? 0 : discountAmount;
+  const spinPreviewCartKey = JSON.stringify(items.map((i) => ({ product_id: i.product!.id, subtotal: i.product!.price * i.line.quantity })));
+  const checkoutDiscount = buyNowLine || spinPreview?.reward_type === "coupon" ? 0 : discountAmount;
+  const spinRewardDiscount = spinPreview?.valid ? Number(spinPreview.discount_amount || 0) : 0;
   const freeAbove = zoneRate?.freeAbove ?? settings.freeShippingThreshold;
   const baseShipping = zoneRate?.baseRate ?? settings.standardShippingCharge;
-  const shipping = (subtotal - checkoutDiscount >= freeAbove ? 0 : baseShipping) + (express ? settings.expressShippingCharge : 0);
+  const shipping = (subtotal - checkoutDiscount - spinRewardDiscount >= freeAbove ? 0 : baseShipping) + (express ? settings.expressShippingCharge : 0);
   const codCharge = payment === "cod" && settings.codAvailable ? settings.codCharge : 0;
-  const total = subtotal - checkoutDiscount + shipping + codCharge;
+  const total = Math.max(0, subtotal - checkoutDiscount - spinRewardDiscount + shipping + codCharge);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadSpinPreview() {
+      if (!spinRewardId || items.length === 0) {
+        setSpinPreview(null);
+        return;
+      }
+      const cartItems = items.map((i) => ({ product_id: i.product!.id, subtotal: i.product!.price * i.line.quantity }));
+      const { data, error } = await supabase.rpc("preview_spin_reward", { p_spin_reward_id: spinRewardId, p_cart_items: cartItems });
+      if (cancelled) return;
+      if (error) {
+        setSpinPreview({ valid: false, message: error.message || "Reward is unavailable", reward_type: "", label: "Spin reward", discount_amount: 0, coupon_code: null, minimum_cart_value: 0 });
+        return;
+      }
+      const preview = Array.isArray(data) ? data[0] : data;
+      setSpinPreview(preview ? { ...preview, discount_amount: Number(preview.discount_amount || 0), minimum_cart_value: Number(preview.minimum_cart_value || 0) } : null);
+    }
+    loadSpinPreview();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spinRewardId, spinPreviewCartKey]);
 
   function updateField(key: string, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -98,7 +126,7 @@ export default function Checkout() {
         ? await supabase.rpc("place_order_with_spin_reward", { ...payload, p_customer_id: user?.id || "", p_spin_reward_id: spinRewardId })
         : await supabase.rpc("place_order", payload);
       if (error) throw error;
-      if (spinRewardId) window.sessionStorage.removeItem("grails_spin_reward_id");
+      if (spinRewardId) clearStoredSpinRewardId();
       if (buyNowLine) clearBuyNow(); else clear();
       showToast(payment === "qr" ? "Order placed — complete your payment to confirm it." : "Order placed successfully!", "success");
       navigate(`/order-success/${order.id}`);
@@ -133,7 +161,7 @@ export default function Checkout() {
             body: { ...response, order_payload: { ...buildOrderPayload(), p_spin_reward_id: spinRewardId } },
           });
           if (verifyError || verifyData?.error) throw new Error(verifyData?.error || verifyError?.message || "Payment verification failed");
-          if (spinRewardId) window.sessionStorage.removeItem("grails_spin_reward_id");
+          if (spinRewardId) clearStoredSpinRewardId();
           if (buyNowLine) clearBuyNow(); else clear();
           showToast("Payment successful — order placed!", "success");
           navigate(`/order-success/${verifyData.order.id}`);
@@ -152,6 +180,10 @@ export default function Checkout() {
     if (items.length === 0) return;
     if (!user) {
       navigate("/register", { state: { from: "/checkout" } });
+      return;
+    }
+    if (spinRewardId && spinPreview && !spinPreview.valid) {
+      showToast(spinPreview.message || "This reward cannot be applied to this cart.", "error");
       return;
     }
     setPlacing(true);
@@ -315,6 +347,15 @@ export default function Checkout() {
           <div className="space-y-2 text-sm border-t border-neutral-200 pt-3">
             <div className="flex justify-between"><span className="text-neutral-500">Subtotal</span><span>{formatINR(subtotal)}</span></div>
             {checkoutDiscount > 0 && <div className="flex justify-between text-green-600"><span>Discount ({couponCode})</span><span>-{formatINR(checkoutDiscount)}</span></div>}
+            {spinPreview && (
+              <div className={`rounded-lg border px-3 py-2 text-xs ${spinPreview.valid ? "border-green-200 bg-green-50 text-green-700" : "border-amber-200 bg-amber-50 text-amber-700"}`}>
+                <div className="flex justify-between gap-3">
+                  <span>{spinPreview.valid ? `Spin reward (${spinPreview.label})` : "Spin reward"}</span>
+                  {spinPreview.valid && spinRewardDiscount > 0 && <span>-{formatINR(spinRewardDiscount)}</span>}
+                </div>
+                {!spinPreview.valid && <p className="mt-1">{spinPreview.message}</p>}
+              </div>
+            )}
             <div className="flex justify-between"><span className="text-neutral-500">Shipping{express ? " (Express)" : ""}</span><span>{shipping === 0 ? "FREE" : formatINR(shipping)}</span></div>
             {codCharge > 0 && <div className="flex justify-between"><span className="text-neutral-500">COD Charge</span><span>{formatINR(codCharge)}</span></div>}
           </div>

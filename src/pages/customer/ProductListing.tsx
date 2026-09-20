@@ -7,6 +7,7 @@ import ProductImage from "../../components/customer/ProductImage";
 import type { Product } from "../../data/types";
 import { useSEO, SITE_URL } from "../../lib/useSEO";
 import { getVisibleProducts } from "../../lib/catalogVisibility";
+import { storeSpinRewardId } from "../../lib/spinRewards";
 
 function isValidImageUrl(value: string | undefined): value is string {
   return typeof value === "string" && /^https?:\/\/[^"]{5,260}$/.test(value) && value.length <= 260;
@@ -26,6 +27,7 @@ export default function ProductListing() {
   const focusSearch = searchParams.get("focus") === "1";
   const filter = searchParams.get("filter");
   const sort = searchParams.get("sort") || "relevance";
+  const spinRewardId = searchParams.get("spin_reward_id");
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [maxPrice, setMaxPrice] = useState(6000);
@@ -68,6 +70,10 @@ export default function ProductListing() {
       return p;
     });
   }, [focusSearch, setSearchParams]);
+
+  useEffect(() => {
+    if (spinRewardId) storeSpinRewardId(spinRewardId);
+  }, [spinRewardId]);
 
   function submitSearch(e: React.FormEvent) {
     e.preventDefault();
