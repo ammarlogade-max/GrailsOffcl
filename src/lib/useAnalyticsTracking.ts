@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useLocation } from "react-router-dom";
 import { useCatalogStore } from "../store/catalogStore";
+import { trackMetaPageView } from "./metaPixel";
 
 const VISITOR_KEY = "grails_visitor_id";
 const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
@@ -120,10 +121,11 @@ export function useAnalyticsTracking() {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const utmSource = params.get("utm_source");
+    const pageUrl = `${location.pathname}${location.search}`;
 
     sendAnalytics({
       visitorId: getVisitorId(),
-      pageUrl: `${location.pathname}${location.search}`,
+      pageUrl,
       productId,
       collectionId,
       referrer: document.referrer || "",
@@ -133,5 +135,6 @@ export function useAnalyticsTracking() {
       utmCampaign: params.get("utm_campaign"),
       deviceType: detectDeviceType(),
     });
+    trackMetaPageView(pageUrl);
   }, [collectionId, location.pathname, location.search, productId]);
 }

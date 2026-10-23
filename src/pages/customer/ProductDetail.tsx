@@ -18,6 +18,7 @@ import { createWhatsAppUrl } from "../../lib/whatsapp";
 import { getVisibleProducts } from "../../lib/catalogVisibility";
 import { useCMSStore } from "../../store/cmsStore";
 import { getStoredSpinRewardId } from "../../lib/spinRewards";
+import { trackMetaAddToCart, trackMetaViewContent } from "../../lib/metaPixel";
 import type { Product } from "../../data/types";
 
 function cleanDescriptionText(description: string) {
@@ -64,6 +65,10 @@ export default function ProductDetail() {
   useEffect(() => {
     if (productId) fetchForProduct(productId);
   }, [productId, fetchForProduct]);
+
+  useEffect(() => {
+    if (product) trackMetaViewContent(product, settings.currencyCode);
+  }, [product, settings.currencyCode]);
 
   useEffect(() => {
     if (!productId) return;
@@ -211,10 +216,12 @@ export default function ProductDetail() {
     }
     if (goToCheckout) {
       setBuyNow({ productId: product!.id, size, color, quantity: qty });
+      trackMetaAddToCart(product!, qty, settings.currencyCode);
       navigate("/checkout");
       return;
     }
     addItem(product!, size, color, qty);
+    trackMetaAddToCart(product!, qty, settings.currencyCode);
     showToast("Added to cart!", "success");
   }
 

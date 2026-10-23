@@ -74,8 +74,15 @@ export default function SpinAndWin() {
       const { data, error } = await supabase.rpc("spin_and_win", { p_request_id: crypto.randomUUID() });
       if (error) throw error;
       const spinResult = data as SpinResult;
-      const selectedIndex = Math.max(0, orderedSegments.findIndex((segment) => segment.id === spinResult.segment_id));
-      setWheelRotation((current) => current + 1440 + selectedIndex * (360 / Math.max(orderedSegments.length, 1)));
+      const selectedIndex = orderedSegments.findIndex((segment) => segment.id === spinResult.segment_id);
+      if (selectedIndex < 0) throw new Error("The selected reward is not available on the wheel. Please refresh and try again.");
+      const segmentAngle = 360 / orderedSegments.length;
+      // CSS conic-gradient starts at 12 o'clock; positive element rotation is
+      // clockwise. Center this segment's midpoint on the fixed top pointer.
+      const targetRotation = 360 - (selectedIndex + 0.5) * segmentAngle;
+      const currentRotation = wheelRotation % 360;
+      const rotationToTarget = ((targetRotation - currentRotation) % 360 + 360) % 360;
+      setWheelRotation((current) => current + 1440 + rotationToTarget);
       await new Promise((resolve) => window.setTimeout(resolve, 4200));
       setResult(spinResult);
       setNextEligibleAt(spinResult.next_eligible_at);

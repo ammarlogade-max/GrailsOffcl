@@ -9,6 +9,7 @@ import { formatINR, formatDate, formatDateTime } from "../../lib/format";
 import { supabase } from "../../lib/supabase";
 import { useSEO } from "../../lib/useSEO";
 import { createWhatsAppUrl } from "../../lib/whatsapp";
+import { trackMetaPurchaseOnce } from "../../lib/metaPixel";
 
 interface OrderConfirmation {
   id: string;
@@ -238,7 +239,7 @@ function QRPaymentPanel({ confirmation, onSubmitted }: { confirmation: OrderConf
   );
 }
 
-function OrderSuccessContent({ confirmation, settings, loadConfirmation }: { confirmation: OrderConfirmation; settings: { whatsappNumber: string }; loadConfirmation: () => Promise<void> }) {
+function OrderSuccessContent({ confirmation, settings, loadConfirmation }: { confirmation: OrderConfirmation; settings: { whatsappNumber: string; currencyCode: string }; loadConfirmation: () => Promise<void> }) {
   const hasPendingProof = confirmation.latestProof?.status === "pending";
   const isAwaitingVerification = confirmation.paymentStatus === "awaiting_verification" && confirmation.status !== "cancelled";
   const isPendingPayment = ["qr", "cod"].includes(confirmation.paymentMethod) && confirmation.paymentStatus !== "paid" && confirmation.status !== "cancelled";
@@ -246,6 +247,16 @@ function OrderSuccessContent({ confirmation, settings, loadConfirmation }: { con
   const isProofSubmitted = isPendingPayment && hasPendingProof;
   const isPaymentIncomplete = confirmation.paymentStatus !== "paid" && confirmation.status !== "cancelled";
   const showPendingState = isPaymentIncomplete;
+
+  useEffect(() => {
+    if (confirmation.paymentStatus !== "paid" || confirmation.status === "cancelled") return;
+    trackMetaPurchaseOnce({
+      id: confirmation.id,
+      orderNumber: confirmation.orderNumber,
+      total: confirmation.total,
+      currency: settings.currencyCode,
+    });
+  }, [confirmation.id, confirmation.orderNumber, confirmation.paymentStatus, confirmation.status, confirmation.total, settings.currencyCode]);
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-16 text-center">
@@ -354,5 +365,5 @@ export default function OrderSuccess() {
     );
   }
 
-  return <OrderSuccessContent confirmation={confirmation} settings={{ whatsappNumber: settings.whatsappNumber }} loadConfirmation={loadConfirmation} />;
+  return <OrderSuccessContent confirmation={confirmation} settings={{ whatsappNumber: settings.whatsappNumber, currencyCode: settings.currencyCode || "INR" }} loadConfirmation={loadConfirmation} />;
 }

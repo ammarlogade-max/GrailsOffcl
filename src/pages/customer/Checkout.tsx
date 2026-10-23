@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Wallet, Smartphone, CreditCard, Truck, Zap, QrCode } from "lucide-react";
 import { useCartStore } from "../../store/cartStore";
@@ -14,6 +14,7 @@ import { supabase } from "../../lib/supabase";
 import { loadRazorpayScript, openRazorpayCheckout } from "../../lib/razorpay";
 import { useSEO } from "../../lib/useSEO";
 import { clearStoredSpinRewardId, getStoredSpinRewardId } from "../../lib/spinRewards";
+import { trackMetaInitiateCheckout } from "../../lib/metaPixel";
 
 type SpinRewardPreview = { valid: boolean; message: string; reward_type: string; label: string; discount_amount: number; coupon_code: string | null; minimum_cart_value: number };
 
@@ -43,6 +44,7 @@ export default function Checkout() {
   const [express, setExpress] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [spinPreview, setSpinPreview] = useState<SpinRewardPreview | null>(null);
+  const initiateCheckoutTrackedRef = useRef(false);
   const checkoutLines = buyNowLine ? [buyNowLine] : lines;
 
   // Real zone match for the selected state — same preference order as
@@ -67,6 +69,16 @@ export default function Checkout() {
   const shipping = (subtotal - checkoutDiscount - spinRewardDiscount >= freeAbove ? 0 : baseShipping) + (express ? settings.expressShippingCharge : 0);
   const codCharge = payment === "cod" && settings.codAvailable ? settings.codCharge : 0;
   const total = Math.max(0, subtotal - checkoutDiscount - spinRewardDiscount + shipping + codCharge);
+
+  useEffect(() => {
+    if (initiateCheckoutTrackedRef.current || items.length === 0) return;
+    trackMetaInitiateCheckout(
+      items.map((item) => ({ product: item.product!, quantity: item.line.quantity })),
+      total,
+      settings.currencyCode,
+    );
+    initiateCheckoutTrackedRef.current = true;
+  }, [items, total, settings.currencyCode]);
 
   useEffect(() => {
     let cancelled = false;
