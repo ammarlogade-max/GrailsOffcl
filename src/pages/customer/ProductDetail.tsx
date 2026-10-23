@@ -12,6 +12,7 @@ import ProductImage from "../../components/customer/ProductImage";
 import Rating from "../../components/ui/Rating";
 import AdvancePaymentNotice from "../../components/ui/AdvancePaymentNotice";
 import ProductGrid from "../../components/customer/ProductGrid";
+import ProductShareButton from "../../components/customer/ProductShareButton";
 import { formatDate, formatINR } from "../../lib/format";
 import { useSEO, SITE_URL } from "../../lib/useSEO";
 import { createWhatsAppUrl } from "../../lib/whatsapp";
@@ -279,6 +280,7 @@ export default function ProductDetail() {
               </>
             )}
           </div>
+          <ProductShareButton product={product} className="mt-4" />
           <p className="text-xs text-neutral-500 mt-1">Inclusive of all taxes</p>
 
           {/* Color */}
