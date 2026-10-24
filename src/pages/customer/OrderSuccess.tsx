@@ -100,12 +100,14 @@ function QRPaymentPanel({ confirmation, onSubmitted }: { confirmation: OrderConf
 
   const isCodAdvance = confirmation.paymentMethod === "cod";
   const advanceAmount = isCodAdvance ? 200 : confirmation.total;
+  const upiPaymentUrl = settings.upiId
+    ? `upi://pay?pa=${encodeURIComponent(settings.upiId)}&pn=${encodeURIComponent(settings.brandName)}&am=${advanceAmount.toFixed(2)}&cu=INR&tn=${encodeURIComponent(confirmation.orderNumber)}`
+    : null;
 
   useEffect(() => {
-    if (!settings.upiId) { setQrDataUrl(null); return; }
-    const upiUrl = `upi://pay?pa=${encodeURIComponent(settings.upiId)}&pn=${encodeURIComponent(settings.brandName)}&am=${advanceAmount.toFixed(2)}&cu=INR&tn=${encodeURIComponent(confirmation.orderNumber)}`;
-    QRCode.toDataURL(upiUrl, { width: 240, margin: 1 }).then(setQrDataUrl).catch(() => setQrDataUrl(null));
-  }, [settings.upiId, settings.brandName, advanceAmount, confirmation.orderNumber]);
+    if (!upiPaymentUrl) { setQrDataUrl(null); return; }
+    QRCode.toDataURL(upiPaymentUrl, { width: 240, margin: 1 }).then(setQrDataUrl).catch(() => setQrDataUrl(null));
+  }, [upiPaymentUrl]);
 
   useEffect(() => {
     setAmountClaimed(String(advanceAmount));
@@ -191,6 +193,11 @@ function QRPaymentPanel({ confirmation, onSubmitted }: { confirmation: OrderConf
           )}
           <p className="text-sm font-semibold mt-2">{formatINR(advanceAmount)}</p>
           <p className="text-xs text-neutral-500">Scan with any UPI app</p>
+          {upiPaymentUrl && (
+            <a href={upiPaymentUrl} className="btn btn-primary btn-sm mt-3 inline-flex w-full justify-center">
+              Pay with UPI app
+            </a>
+          )}
         </div>
 
         <div className="flex-1">
