@@ -6,7 +6,6 @@ import Rating from "../ui/Rating";
 import { formatINR } from "../../lib/format";
 import { useWishlistStore } from "../../store/wishlistStore";
 import { useToastStore } from "../../store/toastStore";
-import ProductShareButton from "./ProductShareButton";
 
 export default function ProductCard({ product }: { product: Product }) {
   const isWishlisted = useWishlistStore((s) => s.isWishlisted(product.id));
@@ -41,7 +40,6 @@ export default function ProductCard({ product }: { product: Product }) {
         >
           <Heart size={15} className={isWishlisted ? "fill-rose-500 text-rose-500" : "text-neutral-600"} />
         </button>
-        <ProductShareButton product={product} className="absolute right-2 top-12" />
       </div>
       <div className="p-3">
         <div className="text-[11px] uppercase tracking-wide text-neutral-400 font-label">{product.brand}</div>
