@@ -9,7 +9,6 @@ export default function ProductShareButton({ product, className = "" }: { produc
   const showToast = useToastStore((state) => state.show);
   const productUrl = `${SITE_URL}/product/${product.slug}`;
   const shareText = `${product.name} by ${product.brand}`;
-  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${productUrl}`)}`;
 
   async function copyLink() {
     try {
@@ -38,17 +37,6 @@ export default function ProductShareButton({ product, className = "" }: { produc
 
   return (
     <div className={`flex items-center gap-1 ${className}`}>
-      <a
-        href={whatsappUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={(event) => event.stopPropagation()}
-        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-emerald-700 shadow transition hover:bg-emerald-50"
-        aria-label={`Share ${product.name} on WhatsApp`}
-        title="Share on WhatsApp"
-      >
-        <span className="text-[11px] font-bold" aria-hidden="true">WA</span>
-      </a>
       <button
         type="button"
         onClick={(event) => { event.preventDefault(); event.stopPropagation(); void shareProduct(); }}

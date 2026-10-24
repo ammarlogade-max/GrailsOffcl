@@ -43,9 +43,31 @@ export default function SpinAndWin() {
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
-    supabase.from("spin_segments").select("id,label,reward_type,probability_basis_points,sort_order,icon,image_url,product_id").eq("active", true).order("sort_order").then(({ data }) => {
-      if (data?.length) setSegments(data as Segment[]);
-    });
+    let cancelled = false;
+    async function loadWheelSegments() {
+      const nowIso = new Date().toISOString();
+      const { data: campaigns, error: campaignError } = await supabase
+        .from("spin_campaigns")
+        .select("id")
+        .eq("active", true)
+        .or(`starts_at.is.null,starts_at.lte.${nowIso}`)
+        .or(`ends_at.is.null,ends_at.gt.${nowIso}`)
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (cancelled || campaignError || !campaigns?.[0]) return;
+
+      const { data, error } = await supabase
+        .from("spin_segments")
+        .select("id,label,reward_type,probability_basis_points,sort_order,icon,image_url,product_id")
+        .eq("campaign_id", campaigns[0].id)
+        .eq("active", true)
+        .gt("probability_basis_points", 0)
+        .order("sort_order")
+        .order("id");
+      if (!cancelled && !error && data?.length) setSegments(data as Segment[]);
+    }
+    void loadWheelSegments();
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => { trackSpinEvent("spin_page_view"); }, []);
@@ -64,6 +86,7 @@ export default function SpinAndWin() {
   }).join(", ");
   const wheelBackground = `conic-gradient(${wheelStops})`;
   const cooldown = nextEligibleAt && new Date(nextEligibleAt).getTime() > now;
+  const winningProductImage = result?.image_url || (result?.product_id ? products.find((product) => product.id === result.product_id)?.images[0] : null);
 
   async function spin() {
     if (!user) { trackSpinEvent("spin_login_required"); setLoginOpen(true); return; }
@@ -167,7 +190,7 @@ export default function SpinAndWin() {
       </div>
 
       {loginOpen && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 px-4" role="dialog" aria-modal="true"><div className="w-full max-w-md rounded-2xl border border-amber-300/40 bg-neutral-950 p-7 text-center shadow-2xl"><KeyRound className="mx-auto text-amber-300" size={30} /><h2 className="mt-3 text-2xl font-bold">Login to Spin &amp; Win</h2><p className="mt-2 text-sm text-neutral-400">Sign in to your Grail's account to try your luck and unlock your reward.</p><Link to="/login" state={{ from: location.pathname }} className="btn btn-primary mt-6 inline-flex w-full justify-center"><LogIn size={16} /> Login / Sign Up</Link><button onClick={() => setLoginOpen(false)} className="mt-3 w-full rounded-lg border border-white/15 px-4 py-3 text-sm text-neutral-300">Continue Shopping</button></div></div>}
-      {result && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 px-4" role="dialog" aria-modal="true" aria-live="polite"><div className="w-full max-w-md rounded-2xl border border-amber-300/50 bg-neutral-950 p-7 text-center text-white shadow-2xl"><Sparkles className="mx-auto text-amber-300" size={34} /><p className="mt-3 font-label text-sm tracking-[0.25em] text-amber-300">{result.reward_type === "no_reward" ? "BETTER LUCK NEXT TIME" : "YOU WON"}</p><h2 className="mt-2 text-3xl font-bold">{result.label}</h2>{result.image_url && <img src={result.image_url} alt="" className="mx-auto mt-4 h-32 w-32 rounded-xl border border-white/20 object-cover" />}<p className="mt-3 text-sm text-neutral-300">{result.reward_type === "no_reward" ? "Your next spin unlocks next week." : `Saved to My Rewards. Expires ${new Date(result.expires_at).toLocaleString()}.`}</p><div className="mt-6 flex flex-col gap-3">{result.reward_type !== "no_reward" && <Link onClick={() => trackSpinEvent("shop_after_spin", { rewardType: result.reward_type })} to={`/products?spin_reward_id=${result.reward_id}`} className="btn btn-primary justify-center">Shop With Reward</Link>}<Link to="/account/rewards" className="btn btn-outline justify-center border-white/20 text-white hover:bg-white/10">My Rewards</Link><button onClick={() => setResult(null)} className="rounded-lg border border-white/15 px-4 py-3 text-sm text-neutral-300">Close</button></div></div></div>}
+      {result && <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/85 p-4" role="dialog" aria-modal="true" aria-live="polite"><div className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-amber-300/60 bg-neutral-950 p-5 text-center text-white shadow-2xl sm:p-7"><Sparkles className="mx-auto text-amber-300" size={38} /><p className="mt-3 font-label text-sm tracking-[0.25em] text-amber-300">{result.reward_type === "no_reward" ? "BETTER LUCK NEXT TIME" : "YOU WON"}</p><h2 className="mt-2 break-words text-3xl font-bold leading-tight sm:text-4xl">{result.label}</h2>{winningProductImage && <img src={winningProductImage} alt={result.label} className="mx-auto mt-4 h-32 w-32 rounded-xl border border-white/20 bg-white object-contain sm:h-40 sm:w-40" />}<p className="mt-3 text-sm leading-relaxed text-neutral-200">{result.reward_type === "no_reward" ? "Your next spin unlocks next week." : <>Reward saved to <Link to="/account/rewards" className="font-semibold text-amber-300 underline underline-offset-2">My Rewards</Link>. Expires {new Date(result.expires_at).toLocaleString()}.</>}</p><div className="mt-5 flex flex-col gap-3">{result.reward_type !== "no_reward" && <Link onClick={() => trackSpinEvent("shop_after_spin", { rewardType: result.reward_type })} to={`/products?spin_reward_id=${result.reward_id}`} className="btn btn-primary justify-center">Shop With Reward</Link>}<Link to="/account/rewards" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-white/30 bg-white/10 px-4 py-3 text-sm font-semibold text-white hover:bg-white/15"><Gift size={17} className="mr-2" />View My Rewards</Link><button onClick={() => setResult(null)} className="min-h-12 rounded-lg border border-white/20 px-4 py-3 text-sm text-neutral-200 hover:bg-white/5">Close</button></div></div></div>}
     </div>
   );
 }
