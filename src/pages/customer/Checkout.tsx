@@ -14,7 +14,7 @@ import { supabase } from "../../lib/supabase";
 import { loadRazorpayScript, openRazorpayCheckout } from "../../lib/razorpay";
 import { useSEO } from "../../lib/useSEO";
 import { clearStoredSpinRewardId, getStoredSpinRewardId } from "../../lib/spinRewards";
-import { trackMetaInitiateCheckout } from "../../lib/metaPixel";
+import { clearMetaInitiateCheckoutDeduplication, trackMetaInitiateCheckout } from "../../lib/metaPixel";
 
 type SpinRewardPreview = { valid: boolean; message: string; reward_type: string; label: string; discount_amount: number; coupon_code: string | null; minimum_cart_value: number };
 
@@ -71,14 +71,14 @@ export default function Checkout() {
   const total = Math.max(0, subtotal - checkoutDiscount - spinRewardDiscount + shipping + codCharge);
 
   useEffect(() => {
-    if (initiateCheckoutTrackedRef.current || items.length === 0) return;
+    if (initiateCheckoutTrackedRef.current || items.length === 0 || (!user && !settings.guestCheckoutEnabled)) return;
     trackMetaInitiateCheckout(
       items.map((item) => ({ product: item.product!, quantity: item.line.quantity })),
       total,
       settings.currencyCode,
     );
     initiateCheckoutTrackedRef.current = true;
-  }, [items, total, settings.currencyCode]);
+  }, [items, total, settings.currencyCode, settings.guestCheckoutEnabled, user]);
 
   useEffect(() => {
     let cancelled = false;
@@ -138,6 +138,7 @@ export default function Checkout() {
         ? await supabase.rpc("place_order_with_spin_reward", { ...payload, p_customer_id: user?.id || "", p_spin_reward_id: spinRewardId })
         : await supabase.rpc("place_order", payload);
       if (error) throw error;
+      clearMetaInitiateCheckoutDeduplication();
       if (spinRewardId) clearStoredSpinRewardId();
       if (buyNowLine) clearBuyNow(); else clear();
       showToast(payment === "qr" ? "Order placed — complete your payment to confirm it." : "Order placed successfully!", "success");
@@ -173,6 +174,7 @@ export default function Checkout() {
             body: { ...response, order_payload: { ...buildOrderPayload(), p_spin_reward_id: spinRewardId } },
           });
           if (verifyError || verifyData?.error) throw new Error(verifyData?.error || verifyError?.message || "Payment verification failed");
+          clearMetaInitiateCheckoutDeduplication();
           if (spinRewardId) clearStoredSpinRewardId();
           if (buyNowLine) clearBuyNow(); else clear();
           showToast("Payment successful — order placed!", "success");

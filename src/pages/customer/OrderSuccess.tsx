@@ -256,14 +256,16 @@ function OrderSuccessContent({ confirmation, settings, loadConfirmation }: { con
   const showPendingState = isPaymentIncomplete;
 
   useEffect(() => {
-    if (confirmation.paymentStatus !== "paid" || confirmation.status === "cancelled") return;
     trackMetaPurchaseOnce({
       id: confirmation.id,
       orderNumber: confirmation.orderNumber,
       total: confirmation.total,
       currency: settings.currencyCode,
+      paymentMethod: confirmation.paymentMethod,
+      paymentStatus: confirmation.paymentStatus,
+      status: confirmation.status,
     });
-  }, [confirmation.id, confirmation.orderNumber, confirmation.paymentStatus, confirmation.status, confirmation.total, settings.currencyCode]);
+  }, [confirmation.id, confirmation.orderNumber, confirmation.paymentMethod, confirmation.paymentStatus, confirmation.status, confirmation.total, settings.currencyCode]);
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-16 text-center">

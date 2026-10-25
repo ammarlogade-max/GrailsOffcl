@@ -217,7 +217,6 @@ export default function ProductDetail() {
     }
     if (goToCheckout) {
       setBuyNow({ productId: product!.id, size, color, quantity: qty });
-      trackMetaAddToCart(product!, qty, settings.currencyCode);
       navigate("/checkout");
       return;
     }

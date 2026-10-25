@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build && tsx scripts/generate-sitemap.ts dist",
     "lint": "oxlint",
+    "test:meta": "node --import tsx --test tests/metaPixel.test.ts",
     "preview": "vite preview",
     "seo:validate": "tsx scripts/validate-seo-build.ts dist",
     "seo:audit-data": "tsx scripts/audit-seo-data.ts",
