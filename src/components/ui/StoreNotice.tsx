@@ -54,8 +54,8 @@ export default function StoreNotice() {
                 <ShieldCheck size={16} />
               </div>
               <div>
-                <p className="text-lg font-bold text-[#3E87FE] sm:text-xl">100% Authentic UA</p>
-                <p className="mt-1 text-sm leading-6 text-slate-300">We deliver only verified and premium quality products.</p>
+                <p className="text-lg font-bold text-[#3E87FE] sm:text-xl">Premium Quality Sneakers</p>
+                <p className="mt-1 text-sm leading-6 text-slate-300">Carefully selected for quality, comfort, and value.</p>
               </div>
             </div>
           </div>

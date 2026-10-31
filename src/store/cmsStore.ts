@@ -153,7 +153,7 @@ interface CMSState {
 
 const defaultSettings: StoreSettings = {
   brandName: "Grail's Official",
-  brandTagline: "Premium UA Sneakers",
+  brandTagline: "Premium Sneakers",
   logoUrl: "",
   logoDarkUrl: "",
   faviconUrl: "",
@@ -187,12 +187,12 @@ const defaultSettings: StoreSettings = {
   microsoftClarityId: "",
   googleTagManagerId: "",
   googleSearchConsoleCode: "",
-  seoDefaultTitle: "Grail's Official — Premium UA Sneakers",
-  seoDefaultDescription: "Shop premium UA sneakers online. COD available, reliable shipping, 7-day returns. India's trusted sneaker store.",
-  seoDefaultKeywords: "UA sneakers, sneakers india, cod sneakers, premium UA shoes",
+  seoDefaultTitle: "Grail's Official — Premium Sneakers",
+  seoDefaultDescription: "Shop premium sneakers online. COD available, reliable shipping, 7-day returns. India's trusted sneaker store.",
+  seoDefaultKeywords: "sneakers, sneakers india, cod sneakers, premium shoes",
   seoTitleTemplate: "%s | Grail's Official",
   ogDefaultImage: "",
-  footerAboutText: "Grail's Official brings you premium quality UA sneakers at honest prices — for the sneakerheads who know their kicks.",
+  footerAboutText: "Grail's Official brings you premium quality sneakers at honest prices — for the sneakerheads who know their kicks.",
   footerCopyrightText: "© 2026 Grail's Official. All rights reserved.",
   reviewsEnabled: true,
   wishlistEnabled: true,
@@ -207,7 +207,7 @@ const defaultSettings: StoreSettings = {
 };
 
 const defaultHero: HeroContent = {
-  heading: "India's Best UA Sneakers",
+  heading: "India's Best Sneakers",
   subheading: "Premium quality, unbeatable prices. COD available across India.",
   offerBadgeText: "UP TO 60% OFF",
   ctaPrimaryText: "Shop Now",

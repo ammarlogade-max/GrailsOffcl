@@ -92,7 +92,7 @@ export default function ProductListing() {
 
   useSEO({
     title: pageTitle,
-    description: collection?.description || category?.description || `Shop ${pageTitle.toLowerCase()} at Grail's Official — premium UA sneakers with COD and reliable shipping.`,
+    description: collection?.description || category?.description || `Shop ${pageTitle.toLowerCase()} at Grail's Official — premium sneakers with COD and reliable shipping.`,
     path: canonicalPath,
     index: isCanonicalListingView,
     jsonLd: {
