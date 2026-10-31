@@ -298,6 +298,10 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      resolve_legacy_url: {
+        Args: { p_source_path: string };
+        Returns: string | null;
+      };
       place_order: {
         Args: {
           p_customer_id: string | null;

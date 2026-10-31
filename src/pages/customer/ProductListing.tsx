@@ -8,6 +8,7 @@ import type { Product } from "../../data/types";
 import { useSEO, SITE_URL } from "../../lib/useSEO";
 import { getVisibleProducts } from "../../lib/catalogVisibility";
 import { storeSpinRewardId } from "../../lib/spinRewards";
+import { useLegacyUrlRedirect } from "../../lib/useLegacyUrlRedirect";
 
 function isValidImageUrl(value: string | undefined): value is string {
   return typeof value === "string" && /^https?:\/\/[^"]{5,260}$/.test(value) && value.length <= 260;
@@ -17,7 +18,7 @@ export default function ProductListing() {
   const { slug, categorySlug: categoryRouteSlug } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { products, categories, collections, } = useCatalogStore();
+  const { products, categories, collections, loaded } = useCatalogStore();
   const [showFilters, setShowFilters] = useState(false);
 
   const queryCategorySlug = searchParams.get("category");
@@ -34,6 +35,10 @@ export default function ProductListing() {
 
   const collection = slug ? collections.find((c) => c.slug === slug) : null;
   const category = categorySlug ? categories.find((c) => c.slug === categorySlug) : null;
+  useLegacyUrlRedirect(
+    loaded &&
+      ((Boolean(categoryRouteSlug) && !category) || (Boolean(slug) && !collection)),
+  );
   const visibleProducts = getVisibleProducts(products);
   const brands = useMemo(() => Array.from(new Set(visibleProducts.map((p) => p.brand))).sort(), [visibleProducts]);
 

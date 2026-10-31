@@ -20,6 +20,7 @@ import { getVisibleProducts } from "../../lib/catalogVisibility";
 import { useCMSStore } from "../../store/cmsStore";
 import { getStoredSpinRewardId } from "../../lib/spinRewards";
 import { trackMetaAddToCart, trackMetaViewContent } from "../../lib/metaPixel";
+import { useLegacyUrlRedirect } from "../../lib/useLegacyUrlRedirect";
 import type { Product } from "../../data/types";
 
 function cleanDescriptionText(description: string) {
@@ -48,10 +49,11 @@ function productMetaDescription(product: Product, categoryName?: string) {
 export default function ProductDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const { products, categories } = useCatalogStore();
+  const { products, categories, loaded } = useCatalogStore();
   const settings = useCMSStore((s) => s.settings);
   const visibleProducts = getVisibleProducts(products);
   const product = visibleProducts.find((p) => p.slug === slug);
+  useLegacyUrlRedirect(loaded && Boolean(slug) && !product);
   const productId = product?.id;
   const allReviews = useReviewsStore((s) => s.reviews);
   const fetchForProduct = useReviewsStore((s) => s.fetchForProduct);
