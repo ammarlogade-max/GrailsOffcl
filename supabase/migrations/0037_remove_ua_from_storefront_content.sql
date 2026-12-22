@@ -65,7 +65,7 @@ as $$
   ))
 $$;
 
-create table public.legacy_url_redirects (
+create table if not exists public.legacy_url_redirects (
   source_hash text primary key,
   target_path text not null,
   created_at timestamptz not null default now(),

@@ -109,7 +109,7 @@ begin
     perform cron.schedule(
       'purge-expired-spin-locations',
       '*/30 * * * *',
-      $$select public.purge_expired_spin_locations();$$
+      $command$select public.purge_expired_spin_locations();$command$
     );
   end if;
 end;
