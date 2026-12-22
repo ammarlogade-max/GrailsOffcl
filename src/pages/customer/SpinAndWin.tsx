@@ -6,11 +6,11 @@ import { useCatalogStore } from "../../store/catalogStore";
 import { useToastStore } from "../../store/toastStore";
 import { supabase } from "../../lib/supabase";
 import { useSEO } from "../../lib/useSEO";
-import { trackSpinEvent } from "../../lib/spinAnalytics";
+import { captureSpinLocation, recordSpinLocation, trackSpinEvent, type SpinLocation } from "../../lib/spinAnalytics";
 import { storeSpinRewardId, type SpinRewardSummary } from "../../lib/spinRewards";
 
 type Segment = { id: string; label: string; reward_type: string; probability_basis_points: number; sort_order: number; icon: string | null; image_url: string | null; product_id: string | null };
-type SpinResult = SpinRewardSummary & { next_eligible_at: string };
+type SpinResult = SpinRewardSummary & { spin_id: string; next_eligible_at: string };
 
 const fallbackSegments: Segment[] = [
   { id: "1", label: "₹100 OFF", reward_type: "fixed_discount", probability_basis_points: 3333, sort_order: 1, icon: "🎟️", image_url: null, product_id: null },
@@ -41,6 +41,8 @@ export default function SpinAndWin() {
   const [wheelRotation, setWheelRotation] = useState(0);
   const [loginOpen, setLoginOpen] = useState(false);
   const [now, setNow] = useState(Date.now());
+  const [locationConsentOpen, setLocationConsentOpen] = useState(false);
+  const [locationError, setLocationError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -91,12 +93,26 @@ export default function SpinAndWin() {
   async function spin() {
     if (!user) { trackSpinEvent("spin_login_required"); setLoginOpen(true); return; }
     if (cooldown || busy) return;
+    setLocationError("");
+    setLocationConsentOpen(true);
+  }
+
+  async function confirmLocationAndSpin() {
+    if (busy) return;
     setBusy(true);
+    setLocationConsentOpen(false);
     trackSpinEvent("spin_started");
+    let location: SpinLocation | null = null;
     try {
+      location = await captureSpinLocation();
       const { data, error } = await supabase.rpc("spin_and_win", { p_request_id: crypto.randomUUID() });
       if (error) throw error;
       const spinResult = data as SpinResult;
+      try {
+        await recordSpinLocation(spinResult.spin_id, location);
+      } catch {
+        trackSpinEvent("spin_location_record_failed", { spinId: spinResult.spin_id });
+      }
       const selectedIndex = orderedSegments.findIndex((segment) => segment.id === spinResult.segment_id);
       if (selectedIndex < 0) throw new Error("The selected reward is not available on the wheel. Please refresh and try again.");
       const segmentAngle = 360 / orderedSegments.length;
@@ -119,6 +135,11 @@ export default function SpinAndWin() {
         : typeof error === "object" && error && "message" in error
           ? String(error.message)
           : "Spin unavailable";
+      if (location === null) {
+        setLocationError(message);
+        setLocationConsentOpen(true);
+        return;
+      }
       if (/already used|cooldown|week/i.test(message)) showToast("You've already used this week's spin.", "error");
       else showToast(message, "error");
     } finally { setBusy(false); }
@@ -189,6 +210,7 @@ export default function SpinAndWin() {
         </div>
       </div>
 
+      {locationConsentOpen && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 px-4" role="dialog" aria-modal="true" aria-labelledby="location-consent-title"><div className="w-full max-w-md rounded-2xl border border-amber-300/40 bg-neutral-950 p-7 text-center shadow-2xl"><KeyRound className="mx-auto text-amber-300" size={30} /><h2 id="location-consent-title" className="mt-3 text-2xl font-bold">Share Location to Spin</h2><p className="mt-2 text-sm text-neutral-400">Grail's will collect your precise device location once for this spin to help prevent misuse. It is visible only to authorized staff and automatically deleted after 24 hours.</p>{locationError && <p className="mt-3 rounded-lg border border-rose-400/30 bg-rose-950/30 px-3 py-2 text-sm text-rose-200">{locationError}</p>}<button onClick={confirmLocationAndSpin} disabled={busy} className="btn btn-primary mt-6 inline-flex w-full justify-center">{busy ? "Requesting..." : "Allow Location & Spin"}</button><button onClick={() => { setLocationConsentOpen(false); setLocationError(""); }} disabled={busy} className="mt-3 w-full rounded-lg border border-white/15 px-4 py-3 text-sm text-neutral-300">Cancel</button></div></div>}
       {loginOpen && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 px-4" role="dialog" aria-modal="true"><div className="w-full max-w-md rounded-2xl border border-amber-300/40 bg-neutral-950 p-7 text-center shadow-2xl"><KeyRound className="mx-auto text-amber-300" size={30} /><h2 className="mt-3 text-2xl font-bold">Login to Spin &amp; Win</h2><p className="mt-2 text-sm text-neutral-400">Sign in to your Grail's account to try your luck and unlock your reward.</p><Link to="/login" state={{ from: location.pathname }} className="btn btn-primary mt-6 inline-flex w-full justify-center"><LogIn size={16} /> Login / Sign Up</Link><button onClick={() => setLoginOpen(false)} className="mt-3 w-full rounded-lg border border-white/15 px-4 py-3 text-sm text-neutral-300">Continue Shopping</button></div></div>}
       {result && <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/85 p-4" role="dialog" aria-modal="true" aria-live="polite"><div className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-amber-300/60 bg-neutral-950 p-5 text-center text-white shadow-2xl sm:p-7"><Sparkles className="mx-auto text-amber-300" size={38} /><p className="mt-3 font-label text-sm tracking-[0.25em] text-amber-300">{result.reward_type === "no_reward" ? "BETTER LUCK NEXT TIME" : "YOU WON"}</p><h2 className="mt-2 break-words text-3xl font-bold leading-tight sm:text-4xl">{result.label}</h2>{winningProductImage && <img src={winningProductImage} alt={result.label} className="mx-auto mt-4 h-32 w-32 rounded-xl border border-white/20 bg-white object-contain sm:h-40 sm:w-40" />}<p className="mt-3 text-sm leading-relaxed text-neutral-200">{result.reward_type === "no_reward" ? "Your next spin unlocks next week." : <>Reward saved to <Link to="/account/rewards" className="font-semibold text-amber-300 underline underline-offset-2">My Rewards</Link>. Expires {new Date(result.expires_at).toLocaleString()}.</>}</p><div className="mt-5 flex flex-col gap-3">{result.reward_type !== "no_reward" && <Link onClick={() => trackSpinEvent("shop_after_spin", { rewardType: result.reward_type })} to={`/products?spin_reward_id=${result.reward_id}`} className="btn btn-primary justify-center">Shop With Reward</Link>}<Link to="/account/rewards" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-white/30 bg-white/10 px-4 py-3 text-sm font-semibold text-white hover:bg-white/15"><Gift size={17} className="mr-2" />View My Rewards</Link><button onClick={() => setResult(null)} className="min-h-12 rounded-lg border border-white/20 px-4 py-3 text-sm text-neutral-200 hover:bg-white/5">Close</button></div></div></div>}
     </div>

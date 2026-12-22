@@ -289,6 +289,12 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["spin_rewards"]["Row"]>;
         Relationships: [];
       };
+      spin_locations: {
+        Row: { id: string; spin_id: string; user_id: string; latitude: number; longitude: number; accuracy_meters: number; consent_captured: boolean; created_at: string; expires_at: string };
+        Insert: Partial<Database["public"]["Tables"]["spin_locations"]["Row"]> & { spin_id: string; user_id: string; latitude: number; longitude: number; accuracy_meters: number };
+        Update: Partial<Database["public"]["Tables"]["spin_locations"]["Row"]>;
+        Relationships: [];
+      };
       spin_events: {
         Row: { id: string; event_name: string; user_id: string | null; visitor_id: string | null; metadata: unknown; created_at: string };
         Insert: Partial<Database["public"]["Tables"]["spin_events"]["Row"]> & { event_name: string };
@@ -357,6 +363,10 @@ export interface Database {
       };
       record_spin_event: {
         Args: { p_event_name: string; p_visitor_id?: string | null; p_metadata?: unknown };
+        Returns: undefined;
+      };
+      record_spin_location: {
+        Args: { p_spin_id: string; p_latitude: number; p_longitude: number; p_accuracy_meters: number };
         Returns: undefined;
       };
       cancel_order: {

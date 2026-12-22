@@ -24,6 +24,17 @@ type Segment = {
   minimum_cart_value: number;
 };
 
+type SpinLocation = {
+  id: string;
+  spin_id: string;
+  user_id: string;
+  latitude: number;
+  longitude: number;
+  accuracy_meters: number;
+  created_at: string;
+  expires_at: string;
+};
+
 export default function SpinAndWinAdmin() {
   const products = useCatalogStore((s) => s.products);
   const coupons = usePromoStore((s) => s.coupons);
@@ -33,19 +44,22 @@ export default function SpinAndWinAdmin() {
   const [segments, setSegments] = useState<Segment[]>([]);
   const [saving, setSaving] = useState(false);
   const [analytics, setAnalytics] = useState({ pageViews: 0, clicks: 0, spins: 0, rewards: 0 });
+  const [spinLocations, setSpinLocations] = useState<SpinLocation[]>([]);
 
   async function load() {
-    const [{ data: c }, { data: s }, { count: pageViews }, { count: clicks }, { count: spins }, { count: rewards }] = await Promise.all([
+    const [{ data: c }, { data: s }, { count: pageViews }, { count: clicks }, { count: spins }, { count: rewards }, { data: locations }] = await Promise.all([
       supabase.from("spin_campaigns").select("id,name,active,starts_at,ends_at,cooldown_hours").order("created_at", { ascending: false }).limit(1).single(),
       supabase.from("spin_segments").select("id,label,reward_type,probability_basis_points,active,sort_order,icon,image_url,coupon_id,product_id,discount_amount,minimum_cart_value").order("sort_order"),
       supabase.from("spin_events").select("id", { count: "exact", head: true }).eq("event_name", "spin_page_view"),
       supabase.from("spin_events").select("id", { count: "exact", head: true }).eq("event_name", "spin_widget_click"),
       supabase.from("spin_records").select("id", { count: "exact", head: true }),
       supabase.from("spin_rewards").select("id", { count: "exact", head: true }),
+      supabase.from("spin_locations").select("id,spin_id,user_id,latitude,longitude,accuracy_meters,created_at,expires_at").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(100),
     ]);
     setCampaign(c as Campaign | null);
     setSegments((s || []) as Segment[]);
     setAnalytics({ pageViews: pageViews || 0, clicks: clicks || 0, spins: spins || 0, rewards: rewards || 0 });
+    setSpinLocations((locations || []) as SpinLocation[]);
   }
 
   useEffect(() => { load(); fetchCoupons(); }, [fetchCoupons]);
@@ -167,6 +181,48 @@ export default function SpinAndWinAdmin() {
         {[["Page Views", analytics.pageViews], ["Widget Clicks", analytics.clicks], ["Successful Spins", analytics.spins], ["Rewards Generated", analytics.rewards]].map(([label, value]) => (
           <div key={String(label)} className="card p-4"><p className="text-xs text-neutral-500">{label}</p><p className="mt-1 text-2xl font-semibold">{value}</p></div>
         ))}
+      </div>
+
+      <div className="card mb-6 overflow-x-auto">
+        <div className="flex items-center justify-between p-5">
+          <div>
+            <h2 className="font-semibold">Spin Locations</h2>
+            <p className="mt-1 text-xs text-neutral-500">Consent-based locations retained for 24 hours.</p>
+          </div>
+          <span className="text-sm font-medium text-neutral-500">{spinLocations.length} record(s)</span>
+        </div>
+        {spinLocations.length === 0 ? (
+          <p className="border-t border-neutral-100 px-5 py-8 text-center text-sm text-neutral-500">No recent spin locations.</p>
+        ) : (
+          <table className="w-full min-w-[760px] text-sm">
+            <thead className="bg-neutral-50 text-xs text-neutral-500">
+              <tr>
+                <th className="px-4 py-3 text-left">Captured</th>
+                <th className="px-4 py-3 text-left">User</th>
+                <th className="px-4 py-3 text-left">Coordinates</th>
+                <th className="px-4 py-3 text-left">Accuracy</th>
+                <th className="px-4 py-3 text-left">Expires</th>
+                <th className="px-4 py-3 text-right">Map</th>
+              </tr>
+            </thead>
+            <tbody>
+              {spinLocations.map((item) => (
+                <tr key={item.id} className="border-t border-neutral-100">
+                  <td className="px-4 py-3">{new Date(item.created_at).toLocaleString()}</td>
+                  <td className="max-w-52 px-4 py-3"><code className="text-xs">{item.user_id}</code></td>
+                  <td className="px-4 py-3">{item.latitude.toFixed(6)}, {item.longitude.toFixed(6)}</td>
+                  <td className="px-4 py-3">±{Math.round(item.accuracy_meters)} m</td>
+                  <td className="px-4 py-3">{new Date(item.expires_at).toLocaleString()}</td>
+                  <td className="px-4 py-3 text-right">
+                    <a href={`https://www.openstreetmap.org/?mlat=${item.latitude}&mlon=${item.longitude}#map=16/${item.latitude}/${item.longitude}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-amber-700 hover:underline">
+                      <ExternalLink size={13} /> View
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
 
       <div className="card overflow-x-auto">
